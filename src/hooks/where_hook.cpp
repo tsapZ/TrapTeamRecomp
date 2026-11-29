@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <mutex>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -98,9 +99,18 @@ std::string SoulGemOf(std::string_view path) {
   return name.empty() ? "toy " + std::string(id) : name;
 }
 
+// The last adventure level seen (LastAdventureLevel), written by the frame hook on a level change.
+std::mutex g_adventure_mutex;
+std::string g_adventure_level;
+
 }  // namespace
 
 namespace trapteamrecomp {
+
+std::string LastAdventureLevel() {
+  std::lock_guard lock(g_adventure_mutex);
+  return g_adventure_level;
+}
 
 void InstallWhere(const std::filesystem::path& game_data_root) {
   std::error_code ec;
@@ -135,6 +145,10 @@ REX_HOOK_RAW(sub_821D3110) {
   if (!level.empty()) {
     if (level != seen_level) {
       seen_level = level;
+      if (level.rfind("Level_3", 0) == 0) {
+        std::lock_guard lock(g_adventure_mutex);
+        g_adventure_level = level;
+      }
       level_since = now;
       jumped = false;
       reported = false;
