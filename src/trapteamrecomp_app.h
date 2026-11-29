@@ -218,7 +218,7 @@ class TrapteamrecompApp : public rex::ReXApp {
     // A real crash logs where in the game it happened (guest call chain and registers).
     skylanders::dev::InstallCrashReport(runtime()->memory());
     // And where the player was (the level and position), in the log and with a problem note.
-    trapteamrecomp::InstallWhere(game_data_root_);
+    trapteamrecomp::InstallWhere(game_data_root_, user_data_root());
     // The Soul Gem run's story levels (level_finish_hook.cpp tells it when one is finished).
     trapteamrecomp::InstallLevelFinish();
     // Pictures for the portal menu from the game's own files: the cards of its collection
