@@ -447,6 +447,19 @@ SettingsPage PortalPage() {
        "PC-Lautsprecher: immer aus dem PC, auch mit Nur echtes USB-Portal.\n"
        "Aus: stumm.",
        {{"auto", "On", "An"}, {"pc", "PC speakers", "PC-Lautsprecher"}, {"off", "Off", "Aus"}}});
+  // The trap light of a real Trap Team portal (Core of Light #153): the Xbox 360 game's way, or the Wii U / Xbox One
+  // way built from the 360 game's own flashes (skylanders-portal portal_trap_light; Automatic mode only).
+  page.settings.push_back(
+      {"portal_trap_light", "Trap light", "Fallenlicht",
+       "The trap light of a real Trap Team portal (Automatic mode).\n"
+       "Xbox 360: full white while a trap sits in it, as the Xbox 360 game does.\n"
+       "Wii U: dark while the trap just sits there, flashing when your villain is summoned or talks, as on "
+       "the Wii U and Xbox One.",
+       "Das Fallenlicht eines echten Trap-Team-Portals (Modus Automatisch).\n"
+       "Xbox 360: wei\xC3\x9F, solange eine Falle darin steckt, wie im Xbox-360-Spiel.\n"
+       "Wii U: dunkel, solange die Falle nur steckt, und es blinkt, wenn dein Schurke gerufen wird oder "
+       "spricht, wie auf Wii U und Xbox One.",
+       {{"x360", "Xbox 360", "Xbox 360"}, {"wiiu", "Wii U", "Wii U"}}});
   Setting speaker_volume{"portal_speaker_volume", "Portal speaker volume", "Lautst\xC3\xA4rke des Portals",
                          "How loud the portal speaker plays: on the PC's speakers, and on a real "
                          "PS3/Wii U portal's own speaker (lower it if the portal's sound distorts).",
