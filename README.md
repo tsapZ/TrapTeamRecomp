@@ -120,11 +120,11 @@ and in automated test runs all 26 story levels load without a crash. Nobody has 
 game to the end yet. If something breaks further in, please [tell
 me](https://github.com/tsapZ/TrapTeamRecomp/issues/new/choose).
 
-**What's tested** (as of 2026-11-12):
+**What's tested** (as of 2026-12-02):
 
 | | |
 |---|---|
-| Every story level loads | all 26, by script |
+| Every story level loads | all 26, by script; the 23 outside the Academy last on 2026-12-01 |
 | Played by hand | with a real portal (below); Chapter 1 by script |
 | Real USB portal | an older portal from before Trap Team: the light, quick swaps, and the message to lift a figure off |
 | Traps | the trap slot and the villain's voice with the built-in portal, by script; a player's Xbox 360 Traptanium portal |
