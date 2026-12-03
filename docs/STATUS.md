@@ -858,3 +858,7 @@ above and docs/roadmap.md.
 ## 2026-12-03: shared libraries
 
 - Trap Team: a Wii U-style trap light option. Imaginators: creation crystals in the Soul Gem run.
+
+## 2026-12-04: shared libraries
+
+- All six: less CPU use (a waiting game thread naps instead of spinning; PR #4's GPU thread changes).
