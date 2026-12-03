@@ -854,3 +854,7 @@ above and docs/roadmap.md.
 ## 2026-12-02: shared libraries
 
 - Soul Gem run: the Minis and Imaginators' Kaos start locked, every Imaginators Soul Gem frees its own Sensei; the Kaos element in the portal menu; Spyro's Adventure: Russian text import.
+
+## 2026-12-03: shared libraries
+
+- Trap Team: a Wii U-style trap light option. Imaginators: creation crystals in the Soul Gem run.
