@@ -870,3 +870,7 @@ above and docs/roadmap.md.
 ## 2026-12-05: shared libraries
 
 - Full gold for never-played figures (all six). SSA: player 3 plays and saves his own figure, with a HUD panel. TT: the Wii U trap light goes out with the voice. IM: Golden Arcade's duck game at 30 FPS.
+
+## 2026-12-05: shared libraries
+
+- Unreleased figures in Create where the game has their data (Giants, Swap Force, Trap Team, SuperChargers; Imaginators from your own files). SSA: players 1 and 2 can't leave player 3 behind. SDK: upstream memory race fix.
