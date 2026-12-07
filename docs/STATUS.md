@@ -882,3 +882,7 @@ above and docs/roadmap.md.
 ## 2026-12-07: shared libraries
 
 - a pch template change rebuilds in one build; the swapper details say how to switch halves; English upgrade text in Imaginators and SuperChargers after an English import; one-off figures known by a file's name; no red blocks in Imaginators' Creation menu at resolution scale 2
+
+## 2026-12-07: shared libraries
+
+- no game input while the name box is open; less CPU at a frame cap on Windows; the FPS and GPU wait lines for the whole run
