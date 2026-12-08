@@ -153,6 +153,26 @@ std::vector<std::string> GemFinds(std::span<const uint8_t> before, std::span<con
   return finds;
 }
 
+// The game's Soul Gem Skylanders and the ones a slot holds, with no side effects, for Core of Light's overview
+// (skylanders-portal CacheSoulGems, CoL #214): the same bits as GemFinds.
+std::string GemName(uint32_t toy) {
+  const std::string name = skylanders::SkylanderWithId(uint16_t(toy));
+  return name.empty() ? "toy " + std::to_string(toy) : name;
+}
+std::vector<std::string> AllGems() {
+  std::vector<std::string> out;
+  for (uint32_t toy = kFirstGemToy; toy < kFirstGemToy + kGemCount; ++toy) out.push_back(GemName(toy));
+  return out;
+}
+std::optional<std::vector<std::string>> GemsInSave(const std::filesystem::path&, std::span<const uint8_t> slot) {
+  if (!WholeSlot(slot)) return std::nullopt;
+  std::vector<std::string> out;
+  for (uint32_t toy = kFirstGemToy; toy < kFirstGemToy + kGemCount; ++toy) {
+    if (GemBit(slot, toy)) out.push_back(GemName(toy));
+  }
+  return out;
+}
+
 // The last adventure level seen (LastAdventureLevel), written by the frame hook on a level change.
 std::mutex g_adventure_mutex;
 std::string g_adventure_level;
@@ -177,6 +197,8 @@ void InstallWhere(const std::filesystem::path& game_data_root, const std::filesy
   skylanders::dev::WatchLevelArchives(&LevelOfArchive);
   skylanders::WatchSoulGems(&SoulGemOf);
   g_user_data = user_data_root;
+  // Core of Light's Soul Gem overview reads this file beside the SDK's achievements\ (CoL #214).
+  skylanders::CacheSoulGems(user_data_root / "soul_gems" / "41560911.txt", AllGems(), &GemsInSave);
   skylanders::WatchSoulGemSaves(&SlotFiles, &GemFinds, &WholeSlot);
 }
 
