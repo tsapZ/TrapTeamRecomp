@@ -164,9 +164,9 @@ std::vector<std::string> AllGems() {
   for (uint32_t toy = kFirstGemToy; toy < kFirstGemToy + kGemCount; ++toy) out.push_back(GemName(toy));
   return out;
 }
-std::vector<std::string> GemsInSave(std::span<const uint8_t> slot) {
+std::optional<std::vector<std::string>> GemsInSave(const std::filesystem::path&, std::span<const uint8_t> slot) {
+  if (!WholeSlot(slot)) return std::nullopt;
   std::vector<std::string> out;
-  if (!WholeSlot(slot)) return out;
   for (uint32_t toy = kFirstGemToy; toy < kFirstGemToy + kGemCount; ++toy) {
     if (GemBit(slot, toy)) out.push_back(GemName(toy));
   }
