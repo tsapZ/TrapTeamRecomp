@@ -589,6 +589,7 @@ SettingsPage ControlsPage() {
 // don't unlock while one is on). The unlock is no cheat: Nightmare makes the game harder.
 SettingsPage ExtrasPage() {
   SettingsPage page{"Extras", "Extras", {}};
+  // As in Swap Force (#74): src/hooks/nightmare_hook.cpp.
   page.settings.push_back(
       {"nightmare_from_start", "Nightmare from the start", "Albtraum von Anfang an",
        "The hardest difficulty can be picked right away, without finishing Story Mode first.\n"
@@ -603,7 +604,6 @@ SettingsPage ExtrasPage() {
   page.settings.push_back(skylanders::ShowCheatsSetting());
   // Off: achievements unlock with cheats on too (on by default; Core of Light Discussion #79).
   page.settings.push_back(skylanders::CheatsPauseAchievementsSetting());
-  // As in Swap Force (#74): src/hooks/nightmare_hook.cpp.
   // As in Spyro's Adventure, same setting name: src/hooks/script_cheats_hook.cpp keeps a hit's
   // damage off the player's health in the On Hurt script.
   page.settings.push_back(skylanders::CheatSetting(
