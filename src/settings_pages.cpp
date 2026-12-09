@@ -403,7 +403,7 @@ SettingsPage GamePage() {
 
 SettingsPage PortalPage() {
   SettingsPage page{"Portal", "Portal", {}};
-  Setting mode{"portal_mode", "Portal", "Portal",
+  Setting mode{"portal_mode", "Portal used", "Benutztes Portal",
                "Where the figures come from.\n"
                "Automatic: the portal menu (Xbox button) puts figures on, and a real Portal of "
                "Power works as soon as it's plugged in, for the figures you have and the ones you "
@@ -433,49 +433,6 @@ SettingsPage PortalPage() {
        "When the game asks for a Skylander, the portal menu comes up for that player.",
        "Wenn das Spiel nach einem Skylander fragt, \xC3\xB6" "ffnet sich das Portal-Men\xC3\xBC "
        "f\xC3\xBCr diesen Spieler."});
-  // Trap Team's portal has a speaker (the trapped villains talk through it, TrapTeamRecomp #10).
-  page.settings.push_back(
-      {"portal_audio", "Portal speaker", "Portal-Lautsprecher",
-       "Trapped villains talk through the portal's speaker.\n"
-       "On: on your real portal's own speaker when it has one (Real USB portal only, or "
-       "Automatic with a Trap Team portal), else on the PC's speakers.\n"
-       "PC speakers: always on the PC, also with Real USB portal only.\n"
-       "Off: silent.",
-       "Gefangene Schurken sprechen \xC3\xBC" "ber den Lautsprecher des Portals.\n"
-       "An: aus dem Lautsprecher deines echten Portals, wenn es einen hat (Nur echtes USB-Portal "
-       "oder Automatisch mit einem Trap-Team-Portal), sonst aus den Lautsprechern des PCs.\n"
-       "PC-Lautsprecher: immer aus dem PC, auch mit Nur echtes USB-Portal.\n"
-       "Aus: stumm.",
-       {{"auto", "On", "An"}, {"pc", "PC speakers", "PC-Lautsprecher"}, {"off", "Off", "Aus"}}});
-  // The trap light of a real Trap Team portal (Core of Light #153): the Xbox 360 game's way, or the Wii U / Xbox One
-  // way built from the 360 game's own flashes (skylanders-portal portal_trap_light; Automatic mode only).
-  page.settings.push_back(
-      {"portal_trap_light", "Trap light", "Fallenlicht",
-       "The trap light of a real Trap Team portal (Automatic mode).\n"
-       "Xbox 360: full white while a trap sits in it, as the Xbox 360 game does.\n"
-       "Wii U: dark while the trap just sits there, flashing when your villain is summoned or talks, as on "
-       "the Wii U and Xbox One.",
-       "Das Fallenlicht eines echten Trap-Team-Portals (Modus Automatisch).\n"
-       "Xbox 360: wei\xC3\x9F, solange eine Falle darin steckt, wie im Xbox-360-Spiel.\n"
-       "Wii U: dunkel, solange die Falle nur steckt, und es blinkt, wenn dein Schurke gerufen wird oder "
-       "spricht, wie auf Wii U und Xbox One.",
-       {{"x360", "Xbox 360", "Xbox 360"}, {"wiiu", "Wii U", "Wii U"}}});
-  Setting speaker_volume{"portal_speaker_volume", "Portal speaker volume", "Lautst\xC3\xA4rke des Portals",
-                         "How loud the portal speaker plays: on the PC's speakers, and on a real "
-                         "PS3/Wii U portal's own speaker (lower it if the portal's sound distorts).",
-                         "Wie laut der Portal-Lautsprecher spielt: aus den Lautsprechern des PCs und "
-                         "aus dem Lautsprecher eines echten PS3-/Wii-U-Portals (leiser stellen, wenn "
-                         "das Portal verzerrt klingt).",
-                         {{"1", "100 %", "100 %"}, {"0.75", "75 %", "75 %"}, {"0.5", "50 %", "50 %"},
-                          {"0.25", "25 %", "25 %"}}};
-  speaker_volume.restart = true;  // the PC's speaker stream takes it when the portal is made
-  page.settings.push_back(speaker_volume);
-  page.settings.push_back(
-      {"portal_speaker_overlay", "Show who talks", "Zeigen, wer spricht",
-       "While a trapped villain talks through the PC's speakers, its picture shows at the bottom "
-       "left with a ring that pulses to its voice.",
-       "Wenn ein gefangener Schurke \xC3\xBC" "ber die Lautsprecher des PCs spricht, erscheint unten "
-       "links sein Bild mit einem Ring, der zu seiner Stimme pulsiert."});
   page.settings.push_back(
       {"portal_menu_owned_only", "Only my figures", "Nur eigene Figuren",
        "The portal menu lists only the figures you have a figure file for, in "
@@ -495,6 +452,49 @@ SettingsPage PortalPage() {
        "\n"
        "Diese Figuren stehen ohnehin bei den Versionen jedes Skylanders (Y); das Spiel spielt sie "
        "wie seine eigenen."});
+  // Trap Team's portal has a speaker (the trapped villains talk through it, TrapTeamRecomp #10).
+  page.settings.push_back(
+      {"portal_audio", "Portal speaker", "Portal-Lautsprecher",
+       "Trapped villains talk through the portal's speaker.\n"
+       "On: on your real portal's own speaker when it has one (Real USB portal only, or "
+       "Automatic with a Trap Team portal), else on the PC's speakers.\n"
+       "PC speakers: always on the PC, also with Real USB portal only.\n"
+       "Off: silent.",
+       "Gefangene Schurken sprechen \xC3\xBC" "ber den Lautsprecher des Portals.\n"
+       "An: aus dem Lautsprecher deines echten Portals, wenn es einen hat (Nur echtes USB-Portal "
+       "oder Automatisch mit einem Trap-Team-Portal), sonst aus den Lautsprechern des PCs.\n"
+       "PC-Lautsprecher: immer aus dem PC, auch mit Nur echtes USB-Portal.\n"
+       "Aus: stumm.",
+       {{"auto", "On", "An"}, {"pc", "PC speakers", "PC-Lautsprecher"}, {"off", "Off", "Aus"}}});
+  Setting speaker_volume{"portal_speaker_volume", "Portal speaker volume", "Lautst\xC3\xA4rke des Portals",
+                         "How loud the portal speaker plays: on the PC's speakers, and on a real "
+                         "PS3/Wii U portal's own speaker (lower it if the portal's sound distorts).",
+                         "Wie laut der Portal-Lautsprecher spielt: aus den Lautsprechern des PCs und "
+                         "aus dem Lautsprecher eines echten PS3-/Wii-U-Portals (leiser stellen, wenn "
+                         "das Portal verzerrt klingt).",
+                         {{"1", "100 %", "100 %"}, {"0.75", "75 %", "75 %"}, {"0.5", "50 %", "50 %"},
+                          {"0.25", "25 %", "25 %"}}};
+  speaker_volume.restart = true;  // the PC's speaker stream takes it when the portal is made
+  page.settings.push_back(speaker_volume);
+  page.settings.push_back(
+      {"portal_speaker_overlay", "Show who talks", "Zeigen, wer spricht",
+       "While a trapped villain talks through the PC's speakers, its picture shows at the bottom "
+       "left with a ring that pulses to its voice.",
+       "Wenn ein gefangener Schurke \xC3\xBC" "ber die Lautsprecher des PCs spricht, erscheint unten "
+       "links sein Bild mit einem Ring, der zu seiner Stimme pulsiert."});
+  // The trap light of a real Trap Team portal (Core of Light #153): the Xbox 360 game's way, or the Wii U / Xbox One
+  // way built from the 360 game's own flashes (skylanders-portal portal_trap_light; Automatic mode only).
+  page.settings.push_back(
+      {"portal_trap_light", "Trap light", "Fallenlicht",
+       "The trap light of a real Trap Team portal (Automatic mode).\n"
+       "Xbox 360: full white while a trap sits in it, as the Xbox 360 game does.\n"
+       "Wii U: dark while the trap just sits there, flashing when your villain is summoned or talks, as on "
+       "the Wii U and Xbox One.",
+       "Das Fallenlicht eines echten Trap-Team-Portals (Modus Automatisch).\n"
+       "Xbox 360: wei\xC3\x9F, solange eine Falle darin steckt, wie im Xbox-360-Spiel.\n"
+       "Wii U: dunkel, solange die Falle nur steckt, und es blinkt, wenn dein Schurke gerufen wird oder "
+       "spricht, wie auf Wii U und Xbox One.",
+       {{"x360", "Xbox 360", "Xbox 360"}, {"wiiu", "Wii U", "Wii U"}}});
   return page;
 }
 
@@ -512,8 +512,8 @@ Setting ButtonSetting(const char* cvar, const char* en, const char* de, const ch
 SettingsPage ControlsPage() {
   SettingsPage page{"Controls", "Steuerung", {}};
   Setting overview;
-  overview.en = "Overview";
-  overview.de = "\xC3\x9C" "bersicht";
+  overview.en = "Button overview";
+  overview.de = "Tasten\xC3\xBC" "bersicht";
   overview.help_en =
       "Every menu button on the controller. The game's own buttons (jump, attacks) are shown by "
       "the game: Pause > Options > Controls.";
@@ -561,7 +561,7 @@ SettingsPage ControlsPage() {
   // The player menu from here too (its buttons can be switched off).
   page.settings.push_back(skylanders::PlayerMenuSetting());
   page.settings.push_back(ButtonSetting(
-      "settings_menu_buttons", "Settings", "Einstellungen",
+      "settings_menu_buttons", "Settings menu", "Einstellungsmen\xC3\xBC",
       "Opens this menu (keyboard: F4).", "\xC3\x96" "ffnet dieses Men\xC3\xBC (Tastatur: F4).",
       {{"back+rb", "Back+RB", "Back+RB"}, {"back+x", "Back+X", "Back+X"}}));
   // No "Aus" here (it was until 2026-10-23): with it a controller could no longer open this
@@ -589,11 +589,6 @@ SettingsPage ControlsPage() {
 // don't unlock while one is on). The unlock is no cheat: Nightmare makes the game harder.
 SettingsPage ExtrasPage() {
   SettingsPage page{"Extras", "Extras", {}};
-  // The owner's wish (2026-11-03): every cheat below can be hidden (and is switched off then).
-  page.settings.push_back(skylanders::ShowCheatsSetting());
-  // Off: achievements unlock with cheats on too (on by default; Core of Light Discussion #79).
-  page.settings.push_back(skylanders::CheatsPauseAchievementsSetting());
-  // As in Swap Force (#74): src/hooks/nightmare_hook.cpp.
   page.settings.push_back(
       {"nightmare_from_start", "Nightmare from the start", "Albtraum von Anfang an",
        "The hardest difficulty can be picked right away, without finishing Story Mode first.\n"
@@ -604,6 +599,11 @@ SettingsPage ExtrasPage() {
        "\n"
        "Dein Spielstand bleibt, wie er ist: Schaltest du das aus, ist Albtraum wieder gesperrt, "
        "bis du ihn freispielst."});
+  // The owner's wish (2026-11-03): every cheat below can be hidden (and is switched off then).
+  page.settings.push_back(skylanders::ShowCheatsSetting());
+  // Off: achievements unlock with cheats on too (on by default; Core of Light Discussion #79).
+  page.settings.push_back(skylanders::CheatsPauseAchievementsSetting());
+  // As in Swap Force (#74): src/hooks/nightmare_hook.cpp.
   // As in Spyro's Adventure, same setting name: src/hooks/script_cheats_hook.cpp keeps a hit's
   // damage off the player's health in the On Hurt script.
   page.settings.push_back(skylanders::CheatSetting(
