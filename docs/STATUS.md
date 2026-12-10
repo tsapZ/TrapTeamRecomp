@@ -902,3 +902,7 @@ above and docs/roadmap.md.
 ## 2026-12-09: shared libraries
 
 - Menu tab rows fit inside the menu; clearer F4 labels
+
+## 2026-12-10: shared libraries
+
+- Trap Team minis as sidekicks; chase figures at level 5; real chase figures keep their name; the game's own icon; villain traps in the portal menu
