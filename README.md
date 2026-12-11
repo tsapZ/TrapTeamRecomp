@@ -7,6 +7,14 @@
 </p>
 
 <p>
+<a href="https://github.com/tsapZ/TrapTeamRecomp/releases"><img src="https://img.shields.io/github/downloads/tsapZ/TrapTeamRecomp/total?label=downloads&labelColor=22315e&color=f2c14e" alt="Downloads"></a>
+<a href="https://github.com/tsapZ/TrapTeamRecomp/releases"><img src="https://img.shields.io/github/v/release/tsapZ/TrapTeamRecomp?include_prereleases&label=version&labelColor=22315e&color=f2c14e" alt="Latest version"></a>
+<a href="https://github.com/tsapZ/TrapTeamRecomp/issues"><img src="https://img.shields.io/github/issues-raw/tsapZ/TrapTeamRecomp?label=open%20issues&labelColor=22315e&color=f2c14e" alt="Open issues"></a>
+<a href="https://github.com/tsapZ/TrapTeamRecomp/issues?q=is%3Aissue%20state%3Aclosed"><img src="https://img.shields.io/github/issues-closed-raw/tsapZ/TrapTeamRecomp?label=closed%20issues&labelColor=22315e&color=f2c14e" alt="Closed issues"></a>
+<a href="https://github.com/tsapZ/TrapTeamRecomp/commits/main"><img src="https://img.shields.io/github/commit-activity/m/tsapZ/TrapTeamRecomp?label=commits&labelColor=22315e&color=f2c14e" alt="Commits per month"></a>
+</p>
+
+<p>
 <sub><a href="https://github.com/tsapZ/SkylandersCoreOfLight">Core of Light</a> (the launcher for all six) · <a href="#questions-people-ask">Questions</a> · <a href="#getting-started">Getting started</a> · <a href="#which-disc">Which disc</a> · <a href="#help">Help</a> · <a href="https://github.com/tsapZ/TrapTeamRecomp/issues/new/choose">Report a problem</a></sub>
 </p>
 
