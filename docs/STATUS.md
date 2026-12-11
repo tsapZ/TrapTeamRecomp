@@ -906,3 +906,7 @@ above and docs/roadmap.md.
 ## 2026-12-10: shared libraries
 
 - Trap Team minis as sidekicks; chase figures at level 5; real chase figures keep their name; the game's own icon; villain traps in the portal menu
+
+## 2026-12-11: shared libraries
+
+- Ended threads released (long sessions keep less), failed allocations logged
