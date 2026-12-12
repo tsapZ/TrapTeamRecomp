@@ -21,6 +21,8 @@
 
 #include "hooks/where_hook.h"
 
+#include "game/level_frame_cap.h"
+
 #include <cctype>
 #include <charconv>
 #include <chrono>
@@ -223,6 +225,7 @@ REX_HOOK_RAW(sub_821D3110) {
   if (!level.empty()) {
     if (level != seen_level) {
       seen_level = level;
+      trapteamrecomp::CapFrameRateForLevel(level);
       if (level.rfind("Level_3", 0) == 0) {
         std::lock_guard lock(g_adventure_mutex);
         g_adventure_level = level;
