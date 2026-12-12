@@ -18,6 +18,10 @@ endif()
 # Vulkan next to D3D12 (the SDK leaves it off on Windows): gpu_backend = "vulkan" picks it; D3D12
 # stays the default (as in SwapForceRecomp, where both ran about equally fast).
 set(REXGLUE_USE_VULKAN ON CACHE BOOL "Enable Vulkan graphics backend")
+# The SDK's native Vulkan renderer (rexgpu-native.dll, from rexglue-sdk PR #4) next to the Xenos one, picked with
+# gpu_backend = "native" (F4 > Frame rate > Graphics interface). A normal variable, not the cache: the SDK's
+# option() keeps it (CMP0077), so an older build folder's cached OFF doesn't win.
+set(REXGLUE_BUILD_NATIVE_GPU ON)
 
 # Builds keep no path of the machine they were made on: the source folder is mapped away in
 # __FILE__ (the logs' source locations) and the debug info, for every target here and in the SDK and
@@ -84,7 +88,7 @@ else()
     add_executable(trapteamrecompiled ${TRAPTEAMRECOMP_SOURCES})
 endif()
 
-rexglue_setup_target(trapteamrecompiled GPU_PLUGINS xenos)
+rexglue_setup_target(trapteamrecompiled GPU_PLUGINS xenos native)
 
 # The developer kit (a separate private repository, tsapZ/SkylandersDevKit): level loading and
 # level sweeps for test runs. Built only into a developer build folder (a local
