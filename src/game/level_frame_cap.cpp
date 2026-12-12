@@ -12,7 +12,11 @@
 // frame_rate_limit setting itself is never touched: a value set at run time is one the SDK's "Save to config" writes
 // into the settings file (a review of the first try, 2026-12-12), and the F4 menu would show the cap as the player's.
 // With a limit of 60 or less (30 is the console's; 0 paces the guest at 30) nothing waits: the SDK's pacing is enough,
-// and two pacers at one rate would only add jitter.
+// and two pacers at one rate would only add jitter. Above 60 the F4 menu offers 120 to 240: VdSwap's deadline (1/limit,
+// 8.3 ms or less) then always lies behind the 1/60 s rhythm set here, so it resyncs and never sleeps unless a frame's
+// rendering gets more than 8 ms quicker than the last one's; a hand-set limit between 61 and 119 can now and then add
+// a wait of a few ms there (code review 2026-12-12). The kit's `fps` (presented guest frames) shows the rate that
+// comes out: route tt_level_cap.
 
 #include "game/level_frame_cap.h"
 
