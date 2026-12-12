@@ -58,6 +58,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/main.cpp
     src/game/controller_picture.cpp
     src/game/kernel_stubs.cpp
+    src/game/level_frame_cap.cpp
     src/game/portal_prompt_watch.cpp
     src/game/game_fonts.cpp
     src/game/game_text.cpp
