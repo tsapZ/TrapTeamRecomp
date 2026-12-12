@@ -269,5 +269,6 @@ REX_HOOK_RAW(sub_821D3110) {
       std::memcpy(told, place, sizeof(told));
     }
   }
+  trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }

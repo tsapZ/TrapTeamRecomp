@@ -6,54 +6,107 @@
 // 240), so it is something the balls get once a frame, not scaled by the frame time, that adds up faster at more
 // frames; not found yet.
 //
-// Until it is, such a level runs at most 60: on entering it a limit above 60 is set to 60 for this run of the game
-// only (rex::cvar::SetFlagByName; the F4 menu writes only the settings the player changes, so the settings file keeps
-// the player's value), and the player's is put back on leaving unless they picked another one meanwhile. The SDK reads
-// the limit every round (graphics_system.cpp's vblank, xboxkrnl_video.cpp's pacing) and so does frame_time_hook.cpp,
-// so it takes hold at once. A limit of 60 or less (30, the console's) is left alone.
+// Until it is, such a level runs at most 60 updates a second: the game's per-frame update (sub_821D3110, the where
+// hook) waits before it starts when the last one began less than 1/60 s ago, as the SDK's own pacing in VdSwap does
+// for the limit (xboxkrnl_video.cpp ThrottleGuestTickRate: absolute deadlines, a coarse sleep and a short spin). The
+// frame_rate_limit setting itself is never touched: a value set at run time is one the SDK's "Save to config" writes
+// into the settings file (a review of the first try, 2026-12-12), and the F4 menu would show the cap as the player's.
+// With a limit of 60 or less (30 is the console's; 0 paces the guest at 30) nothing waits: the SDK's pacing is enough,
+// and two pacers at one rate would only add jitter.
 
 #include "game/level_frame_cap.h"
 
 #include <algorithm>
-#include <charconv>
+#include <chrono>
+#include <cstdint>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
+REXCVAR_DECLARE(int32_t, frame_rate_limit);
+
 namespace trapteamrecomp {
 namespace {
 
+using Clock = std::chrono::steady_clock;
+
 constexpr int kCap = 60;
 constexpr std::string_view kCappedLevels[] = {"Level_308_NiteLite"};
+const Clock::duration kPeriod = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / kCap));
 
-int g_player_limit = 0;  // the player's limit while a capped level runs, else 0 (the game's thread only)
+// The game's thread only (the where hook).
+bool g_capped = false;
+std::optional<Clock::time_point> g_next;
 
-int Limit() {
-  const std::string value = rex::cvar::GetFlagByName("frame_rate_limit");
-  int limit = 0;
-  std::from_chars(value.data(), value.data() + value.size(), limit);
-  return limit;
+// Until `deadline`: a coarse sleep to about 1 ms before it (a high-resolution waitable timer on Windows: Sleep() and
+// sleep_until overshoot by 1-2.5 ms), then a spin with yields (the SDK's PreciseSleepUntil, not exported).
+void SleepUntil(Clock::time_point deadline) {
+  const auto coarse = deadline - std::chrono::microseconds(1000);
+  if (Clock::now() < coarse) {
+#if defined(_WIN32)
+    thread_local HANDLE timer =
+        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    LARGE_INTEGER due;
+    due.QuadPart = -std::chrono::duration_cast<std::chrono::duration<int64_t, std::ratio<1, 10000000>>>(
+                        coarse - Clock::now()).count();
+    if (timer && due.QuadPart < 0 && SetWaitableTimerEx(timer, &due, 0, nullptr, nullptr, nullptr, 0)) {
+      WaitForSingleObject(timer, INFINITE);
+    } else {
+      std::this_thread::sleep_until(coarse);
+    }
+#else
+    std::this_thread::sleep_until(coarse);
+#endif
+  }
+  while (Clock::now() < deadline) std::this_thread::yield();
 }
 
 }  // namespace
 
 void CapFrameRateForLevel(const std::string& level) {
   const bool capped = std::find(std::begin(kCappedLevels), std::end(kCappedLevels), level) != std::end(kCappedLevels);
-  if (capped && !g_player_limit) {
-    const int limit = Limit();
-    if (limit <= kCap || !rex::cvar::SetFlagByName("frame_rate_limit", std::to_string(kCap))) return;
-    g_player_limit = limit;
-    REXLOG_INFO("Frame rate: at most {} in {} (its rolling balls need it, Core of Light #230); {} again after it", kCap,
-                level, limit);
-  } else if (!capped && g_player_limit) {
-    if (Limit() == kCap) {
-      rex::cvar::SetFlagByName("frame_rate_limit", std::to_string(g_player_limit));
-      REXLOG_INFO("Frame rate: {} again", g_player_limit);
-    }
-    g_player_limit = 0;
+  if (capped == g_capped) return;
+  g_capped = capped;
+  g_next.reset();
+  if (capped) {
+    REXLOG_INFO("Frame rate: at most {} in {} (its rolling balls need it, Core of Light #230); the setting stays {}",
+                kCap, level, REXCVAR_GET(frame_rate_limit));
+  } else {
+    REXLOG_INFO("Frame rate: the setting's {} again", REXCVAR_GET(frame_rate_limit));
+  }
+}
+
+void PaceCappedLevel() {
+  if (!g_capped) return;
+  if (REXCVAR_GET(frame_rate_limit) <= kCap) {
+    g_next.reset();
+    return;
+  }
+  const auto now = Clock::now();
+  if (!g_next) {
+    g_next = now + kPeriod;
+  } else if (now < *g_next) {
+    SleepUntil(*g_next);
+    *g_next += kPeriod;
+  } else if (now - *g_next < kPeriod) {
+    *g_next += kPeriod;  // a little late: keep the cadence
+  } else {
+    g_next = now + kPeriod;  // far behind (a load): start anew, no catching up
   }
 }
 
