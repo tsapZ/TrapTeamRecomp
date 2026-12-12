@@ -42,7 +42,7 @@ nothing of it comes with this project.
 
 **How do traps and villains work without the toys?** Through the portal menu too: when the game wants a trap, the menu opens on the right element, and the villain vault and swapping villains in work as on the console.
 
-**Which game do I need? Does my Wii or PS3 copy work?** Your own copy of Trap Team on Xbox 360: for now the European Xbox 360 disc ([which one exactly](#which-disc)), as an ISO or an extracted folder. The setup takes the game's data from it; nothing of the game comes with this. Wii, PS3 and other versions are different programs and don't work.
+**Which game do I need? Does my Wii or PS3 copy work?** Your own copy of Trap Team on Xbox 360: the European, USA or Latin American Xbox 360 disc ([which ones exactly](#which-disc)), as an ISO or an extracted folder. The setup takes the game's data from it; nothing of the game comes with this. Wii, PS3 and other versions are different programs and don't work.
 
 **Is this an emulator?** No. The game's code is recompiled into a Windows program, so it runs natively: higher resolutions, 60 FPS and more, a settings menu, the portal menu. Emulators like Dolphin or Xenia run the original game instead; both are fine ways to play.
 
@@ -169,9 +169,17 @@ new PC.
 
 ## Which disc
 
-The European Xbox 360 disc (PAL, title `41560911`). Its SHA-256 is in
+| Disc | Languages | |
+|---|---|---|
+| Skylanders - Trap Team (Europe) (En,De) | English, German | the disc this port is made for |
+| Skylanders - Trap Team (Europe) (Es,It) | Spanish, Italian | same code: works |
+| Skylanders - Trap Team (Europe) (Fr,Nl) | French, Dutch | same code: works |
+| Skylanders - Trap Team (USA) (En,Fr) | English, French | same code: works |
+| Skylanders - Trap Team (Latin America) (En,Es,Pt) | English, Spanish, Portuguese | same code: works |
+
+The port is made for the European English / German disc (PAL, title `41560911`). Its SHA-256 is in
 [docs/game/default.xex.sha256](docs/game/default.xex.sha256); the setup, the game and the launcher
-check it. Another pressing with the same code (another language set, for example) works as well: they also compare the code part of the file ([docs/game/default.xex.code](docs/game/default.xex.code)). Other regions usually have other code and don't work yet.
+check it. Another pressing with the same code works as well: they also compare the code part of the file ([docs/game/default.xex.code](docs/game/default.xex.code)). The discs marked "same code" above were checked that way (their `default.xex`); a disc that isn't in the table and is refused is worth an issue.
 
 ## Reporting a problem
 
