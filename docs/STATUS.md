@@ -918,3 +918,7 @@ above and docs/roadmap.md.
 ## 2026-12-12: shared libraries
 
 - Native Vulkan (experimental) under Graphics interface
+
+## 2026-12-13: shared libraries
+
+- Native Vulkan faster readbacks; setups take /LANGUAGE=auto
