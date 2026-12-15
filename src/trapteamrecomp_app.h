@@ -49,6 +49,7 @@
 #include "portal_rex/menu_draw.h"
 #include "portal_rex/title_music.h"
 #include "settings_pages.h"
+#include "portal/one_copy.h"
 #include "portal_rex/portal_rex.h"
 #include "xex/sibling_build.h"
 #include "xex/title_update.h"
