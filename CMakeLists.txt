@@ -120,5 +120,10 @@ skylanders_game_icon(trapteamrecompiled "${CMAKE_CURRENT_SOURCE_DIR}/rom")
 # The disc check (skylanders-portal src/xex, cmake/game_xex.cmake): the supported discs' SHA-256
 # from docs/game/default.xex.sha256 in the game and in trapteamrecomp_xexcheck, the installer's check,
 # with their tests.
+# The title update has its own exe, trapteamrecompiled_update, built from the USA disc (the only one it patches; its
+# code is the PAL disc's) and the update's default.xexp (README, The title update). The game starts it when update\
+# beside rom\ holds that update and the disc is the USA one (skylanders-portal src/xex/title_update.h), as
+# Imaginators' 1.1.0 does.
 skylanders_game_xex(TARGET trapteamrecompiled PREFIX trapteamrecomp TITLE "Skylanders: Trap Team"
-                    HASH_FILE "${CMAKE_CURRENT_SOURCE_DIR}/docs/game/default.xex.sha256")
+                    HASH_FILE "${CMAKE_CURRENT_SOURCE_DIR}/docs/game/default.xex.sha256"
+                    UPDATES "trapteamrecompiled_update@53c1e991809b9fa1f803bc65f2c8c24580a04331c72738187ce529c29267888f@44cfea0b2c6f6a5039c66f13c125af01c248e1bed431efd6d79a94763980d04d")
