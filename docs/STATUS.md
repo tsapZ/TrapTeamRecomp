@@ -930,3 +930,7 @@ above and docs/roadmap.md.
 ## 2026-12-14: shared libraries
 
 - One copy of a game at a time (no second copy on the same saves)
+
+## 2026-12-15: shared libraries
+
+- Trap Team and SuperChargers: the title update (USA disc) and the portal menu keeps your Skylander on; Imaginators: a card per Imaginator; Trap Team portal speaker from the first line
