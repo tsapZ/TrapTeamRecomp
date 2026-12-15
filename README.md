@@ -181,6 +181,22 @@ The port is made for the European English / German disc (PAL, title `41560911`).
 [docs/game/default.xex.sha256](docs/game/default.xex.sha256); the setup, the game and the launcher
 check it. Another pressing with the same code works as well: they also compare the code part of the file ([docs/game/default.xex.code](docs/game/default.xex.code)). The discs marked "same code" above were checked that way (their `default.xex`); a disc that isn't in the table and is refused is worth an issue.
 
+### The title update
+
+The Xbox 360 title update changes the game's code and some of its data, so it comes with its own exe,
+`trapteamrecompiled_update`, next to the normal one. It works with the USA disc only: that is the
+update the port is made for.
+
+1. Get the update's files from your own console (the title update package for the USA disc).
+2. Put them, extracted, into a folder `update` next to `rom`: `update\default.xexp` and
+   `update\patch.iga`. Not into `rom`.
+3. Start the game as always. It sees the update and starts the update's exe by itself.
+
+With the update the game keeps its saves in its own folder, `Trap Team Update` next to `Trap Team`
+(with a data folder of your own, such as a Core of Light profile, the same name plus ` Update` next to
+it). The first start copies your saves over once, so your saves without the update stay as they are.
+Take the `update` folder away to play without the update again.
+
 ## Reporting a problem
 
 Open an [issue](https://github.com/tsapZ/TrapTeamRecomp/issues/new/choose) with the **Problem** form:

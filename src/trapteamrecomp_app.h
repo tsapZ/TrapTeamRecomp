@@ -49,7 +49,10 @@
 #include "portal_rex/menu_draw.h"
 #include "portal_rex/title_music.h"
 #include "settings_pages.h"
+#include "portal/one_copy.h"
 #include "portal_rex/portal_rex.h"
+#include "xex/sibling_build.h"
+#include "xex/title_update.h"
 #include "xex/xex_verify.h"
 
 // Manual override for the ImGui overlay's size, since there's no reliable way to auto-detect "the
@@ -351,10 +354,6 @@ class TrapteamrecompApp : public rex::ReXApp {
   }
 
   void OnConfigurePaths(rex::PathConfig& paths) override {
-    // One data folder for every game (the owner's call, 2026-10-24): "Trap Team" in
-    // Documents\Skylanders or in the folder picked in Core of Light. The game's old folder
-    // (Documents\trapteamrecomp) is copied there once.
-    skylanders::UseSharedDataFolder(paths.user_data_root, paths.cache_root, "Trap Team");
     // game_data_root is read from the cvar registry before the config file loads (see
     // ReXApp::SetupEnvironment), so --game_data_root can't be set via trapteamrecomp.toml the way
     // portal_mode etc. can. Defaulting to "rom" (relative to the working directory, matching every
@@ -362,6 +361,33 @@ class TrapteamrecompApp : public rex::ReXApp {
     // entry for it.
     if (paths.game_data_root.empty()) paths.game_data_root = "rom";
     game_data_root_ = paths.game_data_root;
+    // The title update (xex/title_update.h): its folder is --update_data_root, else update\ beside rom\. Only the
+    // update's own exe mounts it by default (update:, where the SDK finds its default.xexp and the game its
+    // patch.iga); --update_data_root mounts it for any exe, which the start check then looks at.
+    update_mounted_ = !paths.update_data_root.empty();
+    update_folder_ = update_mounted_ ? paths.update_data_root
+                                     : skylanders::xex::TitleUpdateFolder(paths.game_data_root);
+    const bool update_exe = !skylanders::xex::OwnTitleUpdate(SKYLANDERS_XEX_SHA256).empty();
+    if (update_exe) {
+      paths.update_data_root = update_folder_;
+      update_mounted_ = true;
+      // Its checks before its data folder (as Imaginators', code review 2026-12-15): a start that stops makes no
+      // "Trap Team Update", which the first real start would then find and not fill. (The disc check runs again
+      // after the log is up, OnPostInitLogging, and says what is wrong with a disc first.)
+      const auto disc = skylanders::xex::VerifyXex(game_data_root_ / "default.xex", SKYLANDERS_XEX_SHA256);
+      update_problem_ = skylanders::xex::OwnTitleUpdateProblem(update_folder_, disc.actual_sha256,
+                                                               SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE);
+    }
+    // One data folder for every game (the owner's call, 2026-10-24): "Trap Team" in
+    // Documents\Skylanders or in the folder picked in Core of Light. The game's old folder
+    // (Documents\trapteamrecomp) is copied there once.
+    // The title update's own exe (as Imaginators', the owner's call 2026-12-14): its own folder, "Trap Team
+    // Update", the game's copied in once: a save the update changed may not load without it.
+    if (update_exe && update_problem_.empty()) {
+      skylanders::UseSharedDataFolder(paths.user_data_root, paths.cache_root, "Trap Team Update", "Trap Team");
+    } else {
+      skylanders::UseSharedDataFolder(paths.user_data_root, paths.cache_root, "Trap Team");
+    }
     if (!REXCVAR_GET(config_file).empty()) {
       paths.config_path = std::filesystem::u8path(REXCVAR_GET(config_file));
     }
@@ -382,11 +408,41 @@ class TrapteamrecompApp : public rex::ReXApp {
     const auto result = skylanders::xex::VerifyXex(xex, SKYLANDERS_XEX_SHA256);
     const auto problem = skylanders::xex::DescribeXexProblem(
         xex, result, SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE);
-    if (problem.empty()) {
-      REXLOG_INFO("default.xex verified");
+    if (!problem.empty()) Fatal(problem);
+    // (A title update's default.xexp next to the disc is a problem too: DescribeXexProblem names it.)
+    REXLOG_INFO("default.xex verified");
+    // The data folder (a title update's own folder whose first copy failed).
+    if (!skylanders::DataFolderProblem().empty()) Fatal(skylanders::DataFolderProblem());
+    // The title update (xex/title_update.h): its own exe needs its files in the update folder and its disc
+    // (checked in OnConfigurePaths); the exe made from the disc alone hands over to it when the folder holds it.
+    // Any other update there is named and left alone, unless the folder is mounted (--update_data_root).
+    if (!skylanders::xex::OwnTitleUpdate(SKYLANDERS_XEX_SHA256).empty()) {
+      if (!update_problem_.empty()) Fatal(update_problem_);
+      REXLOG_INFO("Title update from {}", skylanders::xex::Utf8(update_folder_));
       return;
     }
-    Fatal(problem);
+    const auto choice = skylanders::xex::ChooseTitleUpdate(update_folder_, result.actual_sha256,
+                                                           SKYLANDERS_XEX_SHA256, OwnExeName(), update_mounted_);
+    if (!choice.note.empty()) REXLOG_INFO("{}", choice.note);
+    if (!choice.problem.empty()) Fatal(choice.problem);
+    if (choice.exe.empty()) return;
+    // Its exe beside this one first: without it the game plays on without the update and keeps its data folder.
+    if (!skylanders::xex::SiblingBuildPresent(choice.exe)) {
+      // Mounted, the SDK would apply the update to this exe: it can't play on.
+      if (update_mounted_) {
+        Fatal("The title update needs " + choice.exe + " beside this exe, and it isn't there.\nInstall the game "
+              "again, or take --update_data_root away to play without the update.");
+      }
+      REXLOG_WARN("{} isn't beside this exe; playing without the title update", choice.exe);
+      return;
+    }
+    rex::FlushLogging();
+    // That exe claims its own data folder; this one lets go of the game's first, as Imaginators' does.
+    skylanders::ReleaseDataFolders();
+    if (const auto code = skylanders::xex::RunSiblingBuild(choice.exe)) std::_Exit(*code);
+    // There but not started: this run no longer claims its data folder, so it doesn't play on.
+    Fatal("Could not start " + choice.exe + ", the game with its title update.\nInstall the game again, or take "
+          "the update folder (" + skylanders::xex::Utf8(update_folder_) + ") away to play without the update.");
   }
 
  private:
@@ -406,6 +462,19 @@ class TrapteamrecompApp : public rex::ReXApp {
         !rex::cvar::SetFlagAsProgramDefault(name, value)) {
       REXLOG_WARN("Could not set {} to {}", name, value);
     }
+  }
+
+  // This exe's file name, for the update check (an exe never hands over to itself).
+  static std::string OwnExeName() {
+#ifdef _WIN32
+    wchar_t own[32768];
+    const DWORD n = GetModuleFileNameW(nullptr, own, 32768);
+    if (n == 0 || n >= 32768) return {};
+    return skylanders::xex::Utf8(std::filesystem::path(std::wstring(own, n)).filename());
+#else
+    std::error_code ec;
+    return skylanders::xex::Utf8(std::filesystem::read_symlink("/proc/self/exe", ec).filename());
+#endif
   }
 
   [[noreturn]] static void Fatal(const std::string& message) {
@@ -463,6 +532,11 @@ class TrapteamrecompApp : public rex::ReXApp {
   }
 
   std::filesystem::path game_data_root_;
+  // The title update's folder (xex/title_update.h), whether this run mounts it as update:, and what keeps the
+  // update's own exe from running (found before the log is up, shown after).
+  std::filesystem::path update_folder_;
+  bool update_mounted_ = false;
+  std::string update_problem_;
   std::filesystem::path settings_path_;  // trapteamrecomp.toml
   std::optional<std::chrono::steady_clock::time_point> last_frame_stats_time_;
   uint64_t last_guest_frame_count_ = 0;
