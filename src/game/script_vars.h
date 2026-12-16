@@ -81,12 +81,31 @@ inline std::string ValueName(rex::memory::Memory* memory, uint32_t variable) {
   return ObjectName(memory, Value(memory, variable));
 }
 
-// Scans the physical heap for the first variable of each name (0 where there is none). Takes a
-// few tens of milliseconds; stops early once every name is found.
+// Scans the physical heap for the first variable of each name (0 where there is none). Some 250 MB
+// are committed in a level, with about 9,000 variables in them; stops early once every name is found.
 inline std::vector<uint32_t> FindVariables(rex::memory::Memory* memory,
                                            const std::vector<std::string_view>& names) {
   std::vector<uint32_t> found(names.size(), 0);
   size_t missing = names.size();
+  // ObjectName for an object in the region being scanned. Asking the heap what is readable takes its
+  // lock and counts the region's pages (thousands), so the last answer is kept: the names are pooled
+  // in a few regions.
+  uint64_t readable_start = 0, readable_end = 0;
+  const auto scanned_name = [&](uint32_t object) -> std::string_view {
+    constexpr uint64_t kMaxName = 128;
+    const uint32_t name = ReadU32(memory, object + kNameOffset) & ~1u;
+    if (!name) return {};
+    if (name < readable_start || name >= readable_end) {
+      const uint32_t readable = ReadableBytes(memory, name);
+      if (!readable) return {};
+      readable_start = name;
+      readable_end = uint64_t(name) + readable;
+    }
+    const char* text = memory->TranslateVirtual<const char*>(name);
+    const char* end =
+        static_cast<const char*>(std::memchr(text, 0, size_t(std::min(readable_end - name, kMaxName))));
+    return end ? std::string_view(text, size_t(end - text)) : std::string_view();
+  };
   const uint32_t needle = rex::byte_swap(kScriptReferenceVtable);  // as it is in guest memory
   uint64_t address = kScanStart;
   while (address < kScanEnd && missing) {
@@ -101,16 +120,29 @@ inline std::vector<uint32_t> FindVariables(rex::memory::Memory* memory,
         (info.protect & rex::memory::kMemoryProtectRead) && info.region_size >= kVariableSize) {
       const uint8_t* host = memory->TranslateVirtual<const uint8_t*>(uint32_t(address));
       const uint64_t words = (info.region_size - kVariableSize) / 4 + 1;
-      for (uint64_t i = 0; i < words && missing; ++i) {
-        uint32_t word;
-        std::memcpy(&word, host + 4 * i, 4);
-        if (word != needle) continue;
-        const uint32_t object = uint32_t(address + 4 * i);
-        const std::string name = ObjectName(memory, object);
-        for (size_t n = 0; n < names.size(); ++n) {
-          if (!found[n] && name == names[n]) {
-            found[n] = object;
-            --missing;
+      // Block by block: whether the vtable is in a block at all is a loop without a branch, which the
+      // compiler turns into vector code. Only a few blocks in a hundred hold one.
+      constexpr uint64_t kBlockWords = 1024;
+      for (uint64_t start = 0; start < words && missing; start += kBlockWords) {
+        const uint64_t end = std::min(words, start + kBlockWords);
+        uint32_t hits = 0;
+        for (uint64_t i = start; i < end; ++i) {
+          uint32_t word;
+          std::memcpy(&word, host + 4 * i, 4);
+          hits |= uint32_t(word == needle);
+        }
+        if (!hits) continue;
+        for (uint64_t i = start; i < end && missing; ++i) {
+          uint32_t word;
+          std::memcpy(&word, host + 4 * i, 4);
+          if (word != needle) continue;
+          const uint32_t object = uint32_t(address + 4 * i);
+          const std::string_view name = scanned_name(object);
+          for (size_t n = 0; n < names.size(); ++n) {
+            if (!found[n] && name == names[n]) {
+              found[n] = object;
+              --missing;
+            }
           }
         }
       }

@@ -58,6 +58,17 @@
 // 211, Water), so the menu opens on that element's traps. The variable lives at the request only
 // (at 0xBBBC63DC in that capture); without it the menu opens on the traps as a whole.
 //
+// In the story levels a beaten villain's trap request is another script ("Portal - Trap - Capture
+// Sequence"), without a player state: "Put a Life Trap in the portal to trap this Villain." stands
+// over the caged villain, and B lets it go at once, with no second question. Until 0.10.0-beta.8 the
+// menu knew nothing of it: a player opened it by hand, its pause (Start) did nothing there, and the
+// B it presses on closing let every villain go (Core of Light #249). The variable for it is
+// "decision cycle moodbox", the green light pulsing around the picture: it lives only while the
+// question stands, and its value names the element, "Defeat_Moodbox_4_DecisionMoment_07_Life(1)".
+// Found 2026-12-16 at Sheep Creep in Soda Springs by comparing the script heap before the fight, in
+// it, at the question and after it. The ten elements' names are in global.bld; Kaos has none, so his
+// request would open the menu on the traps as a whole (not seen yet).
+//
 // A Skylander out of health: the game's text key for it is "304_PortalError_NeedsRemoval_Minion"
 // ("this Skylander needs a break, take it off", in global.bld's portal error keys, as in Giants).
 // Giants shows its portal texts through the script variable "portal error string" (its StringInfo,
@@ -97,6 +108,8 @@ constexpr std::string_view kNeedToyState = "Player State - Need Toy";
 constexpr std::string_view kNeedTrapState = "Player State - Vault Capture";
 constexpr std::string_view kTagStateVariable = "portal state - tag state";
 constexpr std::string_view kTrappingVariable = "trapping monster definition";
+constexpr std::string_view kDecisionVariable = "decision cycle moodbox";
+constexpr std::string_view kDecisionValue = "Defeat_Moodbox_4_DecisionMoment";
 constexpr std::string_view kErrorVariable = "portal error string";
 constexpr std::string_view kNeedsBreakKey = "304_";
 constexpr std::string_view kWantedBackKey = "301_";
@@ -127,6 +140,9 @@ constexpr TagError kTagErrors[] = {
 constexpr auto kErrorDelay = std::chrono::milliseconds(400);
 constexpr auto kErrorRepeat = std::chrono::seconds(8);
 constexpr auto kRescanInterval = std::chrono::milliseconds(500);
+// While only the trap question's variable is missing, which is so for all of a level but the captures.
+// It is there 5 s before the question stands (the villain's fall and the cage come first).
+constexpr auto kDecisionRescanInterval = std::chrono::milliseconds(2000);
 // How long the game must keep waiting before the menu opens, so it comes up with the prompt
 // rather than during a one-frame flicker.
 constexpr auto kOpenDelay = std::chrono::milliseconds(100);
@@ -151,13 +167,29 @@ struct Variables {
   uint32_t tag = 0;       // "portal state - tag state"
   uint32_t trapping = 0;  // "trapping monster definition"
   uint32_t error = 0;     // "portal error string"
+  uint32_t decision = 0;  // "decision cycle moodbox"
 };
 
 // Scans the physical heap for the variables. Takes a few tens of milliseconds.
 Variables FindVariables(rex::memory::Memory* memory) {
   const std::vector<uint32_t> found =
-      script::FindVariables(memory, {kStateVariable, kTagStateVariable, kTrappingVariable, kErrorVariable});
-  return {found[0], found[1], found[2], found[3]};
+      script::FindVariables(memory, {kStateVariable, kTagStateVariable, kTrappingVariable, kErrorVariable,
+                                     kDecisionVariable});
+  return {found[0], found[1], found[2], found[3], found[4]};
+}
+
+// The element in a story level's trap question, "Defeat_Moodbox_4_DecisionMoment_07_Life(1)", or kNone.
+skylanders::portal::Element DecisionElement(const std::string& value) {
+  using skylanders::portal::Element;
+  // The game's own order of the elements, as in these names.
+  constexpr Element kOrder[] = {Element::kMagic, Element::kWater, Element::kAir,  Element::kUndead, Element::kTech,
+                                Element::kFire,  Element::kEarth, Element::kLife, Element::kDark,   Element::kLight};
+  const size_t at = kDecisionValue.size();
+  if (!value.starts_with(kDecisionValue) || value.size() < at + 3 || value[at] != '_') return Element::kNone;
+  const int tens = value[at + 1] - '0', ones = value[at + 2] - '0';
+  if (tens < 0 || tens > 9 || ones < 0 || ones > 9) return Element::kNone;
+  const size_t index = size_t(tens * 10 + ones);
+  return index < std::size(kOrder) ? kOrder[index] : Element::kNone;
 }
 
 // The element of the trap the game asks for, from the villain to catch, or kNone. The tutorial's
@@ -197,7 +229,9 @@ void Watch(rex::memory::Memory* memory) {
   bool opened = false;
   bool trap_request = false, trap_opened = false;
   Clock::time_point trap_since{};
-  std::string last_trapping;
+  std::string last_trapping, last_decision;
+  bool decision_up = false;  // a story level's trap question stands
+  skylanders::portal::Element decision_element = skylanders::portal::Element::kNone;
   std::optional<Clock::time_point> error_since, check_shown;
   while (!g_stop.load()) {
     const auto now = Clock::now();
@@ -205,8 +239,10 @@ void Watch(rex::memory::Memory* memory) {
     if (vars.tag && !IsVariable(memory, vars.tag, kTagStateVariable)) vars.tag = 0;
     if (vars.trapping && !IsVariable(memory, vars.trapping, kTrappingVariable)) vars.trapping = 0;
     if (vars.error && !IsVariable(memory, vars.error, kErrorVariable)) vars.error = 0;
-    if ((!vars.state || !vars.tag || !vars.error || (trap_request && !vars.trapping)) &&
-        (!last_scan || now - *last_scan >= kRescanInterval)) {
+    if (vars.decision && !IsVariable(memory, vars.decision, kDecisionVariable)) vars.decision = 0;
+    const bool soon = !vars.state || !vars.tag || !vars.error || (trap_request && !vars.trapping);
+    if ((soon || !vars.decision) &&
+        (!last_scan || now - *last_scan >= (soon ? kRescanInterval : kDecisionRescanInterval))) {
       const Variables found = FindVariables(memory);
       last_scan = now;
       if (!vars.state && found.state) {
@@ -225,6 +261,10 @@ void Watch(rex::memory::Memory* memory) {
         vars.error = found.error;
         REXLOG_INFO("Portal prompt: the portal error variable is at {:08X}", vars.error);
       }
+      if (!vars.decision && found.decision) {
+        vars.decision = found.decision;
+        REXLOG_INFO("Portal prompt: the trap question's variable is at {:08X}", vars.decision);
+      }
     }
     const std::string state = vars.state ? ValueName(memory, vars.state) : std::string();
     if (state != last_state) {
@@ -236,6 +276,22 @@ void Watch(rex::memory::Memory* memory) {
     if (trapping != last_trapping) {
       REXLOG_INFO("Portal prompt: trapping monster definition \"{}\"", trapping);
       last_trapping = trapping;
+    }
+    // A story level's trap question: up from the first mood box seen until the variable is gone (the value may change
+    // while the light pulses).
+    const std::string decision = vars.decision ? ValueName(memory, vars.decision) : std::string();
+    if (decision != last_decision) {
+      REXLOG_INFO("Portal prompt: trap question \"{}\"", decision);
+      last_decision = decision;
+    }
+    if (!vars.decision) {
+      decision_up = false;
+      decision_element = skylanders::portal::Element::kNone;
+    } else if (decision.starts_with(kDecisionValue)) {
+      decision_up = true;
+      if (const auto element = DecisionElement(decision); element != skylanders::portal::Element::kNone) {
+        decision_element = element;
+      }
     }
     const std::string tag = vars.tag ? ValueName(memory, vars.tag) : std::string();
     if (tag != last_tag) {
@@ -287,7 +343,7 @@ void Watch(rex::memory::Memory* memory) {
     }
     // The trap request: the menu on the traps, the Skylander stays on. The trap is shared, so the
     // menu is player 1's; the element row is the player's to pick (the game's text names it).
-    const bool trap_wanted = state == kNeedTrapState;
+    const bool trap_wanted = state == kNeedTrapState || decision_up;
     if (trap_wanted != trap_request) {
       trap_request = trap_wanted;
       trap_since = now;
@@ -300,10 +356,12 @@ void Watch(rex::memory::Memory* memory) {
     }
     // On the requested element's traps: once the villain is known, or after a moment without it.
     if (trap_request && !trap_opened && now - trap_since >= kOpenDelay) {
-      const skylanders::portal::Element element = TrapElementWanted(memory, vars.trapping);
+      const skylanders::portal::Element element =
+          decision_up ? decision_element : TrapElementWanted(memory, vars.trapping);
       if (element != skylanders::portal::Element::kNone || now - trap_since >= kTrapElementWait) {
         if (element == skylanders::portal::Element::kNone) {
-          REXLOG_INFO("Portal prompt: no element from the trapping variable at {:08X} (\"{}\")", vars.trapping, trapping);
+          REXLOG_INFO("Portal prompt: no element from the trapping variable at {:08X} (\"{}\") or the question \"{}\"",
+                      vars.trapping, trapping, decision);
         }
         REXLOG_INFO("Portal prompt: the game asks for a trap (the menu opens on the traps)");
         skylanders::AutoOpenPortalMenuForCompanion(0, element);
