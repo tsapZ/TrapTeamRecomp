@@ -292,6 +292,10 @@ void Watch(rex::memory::Memory* memory) {
       trap_request = trap_wanted;
       trap_since = now;
       trap_opened = false;
+      // At once, the menu only below (its element takes up to 1.2 s): a menu the player opened before that pressed Start
+      // and B as its pause and held the chosen trap back for up to 10 s, as this request counts as busy (Core of Light
+      // #249, villains let go at every trap).
+      if (trap_wanted) skylanders::CompanionRequestNoticed();
       if (!trap_wanted) skylanders::CompanionRequestEnded();
     }
     // On the requested element's traps: once the villain is known, or after a moment without it.
