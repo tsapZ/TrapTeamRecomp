@@ -276,3 +276,23 @@ registers = ["r11"]
 address = 0x824A3B9C
 name = "MovieEndCheckHook"
 registers = ["r31"]
+
+# Havok puts a body to rest by how far it got in every 4th and 16th physics step, and the game does one step per frame:
+# above 30 FPS slowly turning or moving things were stopped (found in Swap Force, Core of Light #256). Both functions that
+# integrate bodies count the steps in the motion's byte +9, sub_8266BAA8 at 0x8266C6D8 and sub_8266C998 at 0x8266D1BC
+# (loaded into r11), each a branch target, so the hooks sit on the instruction after the load. The step's info (its start,
+# end and length at +0, +4 and +8) is the functions' r4, kept in r21 and on the stack (r1 + 604) and written nowhere else in them.
+# Found by the same instructions as in Swap Force and the same limits in the running game (2026-12-17).
+# src/hooks/physics_rest_hook.cpp lets the checks run 30 times a second, as on the console. Safe: a skipped step goes where
+# the game's own branch goes after three of four counts (0x8266C914, 0x8266D460), and r11 is written anew there.
+[[midasm_hook]]
+address = 0x8266C6DC
+name = "PhysicsRestHook"
+registers = ["r21"]
+jump_address_on_true = 0x8266C914
+
+[[midasm_hook]]
+address = 0x8266D1C0
+name = "PhysicsRestStackHook"
+registers = ["r1"]
+jump_address_on_true = 0x8266D460
