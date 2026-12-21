@@ -338,8 +338,9 @@ class TrapteamrecompApp : public rex::ReXApp {
     // L3 + R3 or F9: which controller plays as which player.
     skylanders::RegisterPlayerMenu(drawer, &app_context());
     // The settings menu takes F4 (and Back + RB); the SDK's full list of every setting moves to
-    // F10 and stays reachable from the menu's last page.
-    SetDefault("bind_settings", "F10");
+    // F11 and stays reachable from the menu's last page (F10 until 2026-12-21, but that is Play
+    // together's lobby key while a co-op game is hosted).
+    SetDefault("bind_settings", "F11");
     skylanders::RegisterSettingsMenu(
         drawer, &app_context(), trapteamrecomp::BuildSettingsPages([] {
           // Through the SDK overlay's own key bind.

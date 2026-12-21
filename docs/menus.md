@@ -13,7 +13,7 @@ and hide all input from the game while they are open. They speak the language th
 | Settings menu (also over the portal or player menu, which then closes as with B) | Back + RB | F4 | `settings_menu_buttons`, `bind_settings_menu` |
 | Achievements | F4 > Game > Achievements | F7 | `bind_achievements` |
 | Quit or restart the game (both ask first, "No" chosen) | F4 > Game > "Quit the game" / "Restart the game" | Alt+F4 | |
-| All settings (developer list of the SDK) | from the settings menu, last page | F10 | `bind_settings` |
+| All settings (developer list of the SDK) | from the settings menu, last page | F11 | `bind_settings` |
 | Portal developer tools (put any figure on, a trap with a villain inside) | | F8 | `bind_portal_overlay` |
 | Debug overlay (FPS) | | F3 | `bind_debug_overlay` |
 
@@ -87,7 +87,7 @@ one to take off, Continue takes them off. See [portal.md](portal.md#portal-check
 - **Extras:** Nightmare from the start (`nightmare_from_start`, off); the cheats (achievements don't
   unlock while one is on): no health loss (`cheat_no_health_loss`, off), villain time only drops on
   hits (`cheat_villain_time_hits_only`, off, #18).
-- **Advanced:** opens the SDK's list of every setting (F10, keyboard and mouse).
+- **Advanced:** opens the SDK's list of every setting (F11, keyboard and mouse).
 
 LB / RB or LT / RT switch the page, up / down pick a setting, left / right (or A) change it, B or
 Start close. **Y saves** into `trapteamrecomp.toml` (only the changed lines). Settings that only apply at
