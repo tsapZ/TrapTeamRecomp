@@ -82,6 +82,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/hooks/script_cheats_hook.cpp
     src/hooks/soul_gem_hook.cpp
     src/hooks/where_hook.cpp
+    src/hooks/player_place_hook.cpp
 )
 
 if(WIN32)
