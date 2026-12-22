@@ -95,7 +95,7 @@ The setup isn't signed, so Windows may say "Windows protected your PC": click **
 - **Quick swap:** one button puts the Skylander you played before back on the portal.
 - **A shorter Skylander intro** when a figure comes in, if you like (in the settings).
 - **Skip any movie:** Start ends the movie that is playing (F4 > Game: off, or A instead).
-- **A settings menu** in the game: graphics, frame rate, language, portal, controls, and *Extras*
+- **A settings menu** in the game ([every setting explained](docs/settings.md)): graphics, frame rate, language, portal, controls, and *Extras*
   (no health loss, full gold, always crit, elemental power everywhere, gold and XP multipliers; off by
   default, and *Show cheats* hides the lot).
 - **Achievements.**
@@ -121,7 +121,8 @@ The game plays as it always did. On top of that:
 | Achievements | in the settings, under Game | F7 |
 | Which controller plays which player | L3 + R3 | F9 |
 
-The settings menu shows the keyboard keys for the game itself under Controls.
+The keys for the game itself are on the settings menu's *Keyboard* page, where you can change them.
+[What every setting does](docs/settings.md).
 
 <br>
 
