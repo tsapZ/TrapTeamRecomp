@@ -327,6 +327,8 @@ class TrapteamrecompApp : public rex::ReXApp {
   }
 
   void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
+    // The game's name in the title bar, the taskbar and Alt+Tab, not the program's and the SDK's version.
+    if (window()) window()->SetTitle(SKYLANDERS_GAME_TITLE);
     skylanders::RegisterPortalMenu(drawer, &app_context(), immediate_drawer());
     // The swap wheel over the Skylander: src/hooks/player_place_hook.cpp tells where it is (Core of Light #280).
     skylanders::UsePlayerPlaces();
