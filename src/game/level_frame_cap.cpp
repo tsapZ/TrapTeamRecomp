@@ -42,6 +42,11 @@
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
+// Off for a test: a fix of 2026-12-17 (8e8d597, slow bodies no longer come to rest too early above 30 FPS) may have cured
+// the balls as well, but no script gets as far as the puzzle. Read at every level change.
+REXCVAR_DEFINE_BOOL(frame_rate_hold, true, "Graphics",
+                    "At most 60 FPS in Midnight Museum, whose rolling balls went wrong above it. Off: your own limit there too, from "
+                    "the next level on");
 REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
 namespace trapteamrecomp {
@@ -83,7 +88,8 @@ void SleepUntil(Clock::time_point deadline) {
 }  // namespace
 
 void CapFrameRateForLevel(const std::string& level) {
-  const bool capped = std::find(std::begin(kCappedLevels), std::end(kCappedLevels), level) != std::end(kCappedLevels);
+  const bool capped = REXCVAR_GET(frame_rate_hold) &&
+                      std::find(std::begin(kCappedLevels), std::end(kCappedLevels), level) != std::end(kCappedLevels);
   if (capped == g_capped) return;
   g_capped = capped;
   g_next.reset();
