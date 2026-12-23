@@ -73,8 +73,11 @@
 // ("this Skylander needs a break, take it off", in global.bld's portal error keys, as in Giants).
 // Giants shows its portal texts through the script variable "portal error string" (its StringInfo,
 // +8 the key); this game has the variable too. While it holds a 304 key the portal menu opens, to
-// swap the Skylander for another (the owner, 2026-10-25: in every game). Not measured here yet:
-// the key and the tag state are logged when they change, so a test round shows what the game does.
+// swap the Skylander for another (the owner, 2026-10-25: in every game). It never does here: through a real
+// fall the variable stayed empty (measured 2026-12-23, and no player's report has a value either). What says
+// it is "cur mode", the script's mode: "world" in play, "object idle - defeated" from the fall on, all the time
+// the screen asks to take the Skylander off. Found by comparing every script variable in a fight and on that
+// screen. It doesn't say whose Skylander it is, so with several players nothing happens (OnlySkylanderTired).
 
 #include "portal_prompt_watch.h"
 #include "script_vars.h"
@@ -111,6 +114,8 @@ constexpr std::string_view kTrappingVariable = "trapping monster definition";
 constexpr std::string_view kDecisionVariable = "decision cycle moodbox";
 constexpr std::string_view kDecisionValue = "Defeat_Moodbox_4_DecisionMoment";
 constexpr std::string_view kErrorVariable = "portal error string";
+constexpr std::string_view kModeVariable = "cur mode";
+constexpr std::string_view kDefeatedMode = "object idle - defeated";
 constexpr std::string_view kNeedsBreakKey = "304_";
 constexpr std::string_view kWantedBackKey = "301_";
 // How long the trap request may wait for the villain's variable before the menu opens without it.
@@ -146,6 +151,10 @@ constexpr auto kDecisionRescanInterval = std::chrono::milliseconds(2000);
 // How long the game must keep waiting before the menu opens, so it comes up with the prompt
 // rather than during a one-frame flicker.
 constexpr auto kOpenDelay = std::chrono::milliseconds(100);
+// How long the menu the rest screen opened stays after it: the "Need Toy" state that follows is found by a search twice a
+// second. Closing it in between would put a Skylander that was lifted for the choice (portal_menu_take_off) back on, and
+// the game would show the rest screen again.
+constexpr auto kRestHold = std::chrono::milliseconds(1500);
 
 std::thread g_thread;
 std::atomic<bool> g_stop{false};
@@ -168,14 +177,15 @@ struct Variables {
   uint32_t trapping = 0;  // "trapping monster definition"
   uint32_t error = 0;     // "portal error string"
   uint32_t decision = 0;  // "decision cycle moodbox"
+  uint32_t mode = 0;      // "cur mode"
 };
 
 // Scans the physical heap for the variables. Takes a few tens of milliseconds.
 Variables FindVariables(rex::memory::Memory* memory) {
   const std::vector<uint32_t> found =
       script::FindVariables(memory, {kStateVariable, kTagStateVariable, kTrappingVariable, kErrorVariable,
-                                     kDecisionVariable});
-  return {found[0], found[1], found[2], found[3], found[4]};
+                                     kDecisionVariable, kModeVariable});
+  return {found[0], found[1], found[2], found[3], found[4], found[5]};
 }
 
 // The element in a story level's trap question, "Defeat_Moodbox_4_DecisionMoment_07_Life(1)", or kNone.
@@ -230,6 +240,9 @@ void Watch(rex::memory::Memory* memory) {
   bool trap_request = false, trap_opened = false;
   Clock::time_point trap_since{};
   std::string last_trapping, last_decision;
+  bool defeated = false;  // the screen that asks to take the fallen Skylander off
+  bool asked_defeated = false;  // the request waited for now is that screen's
+  std::chrono::steady_clock::time_point rest_seen{};
   bool decision_up = false;  // a story level's trap question stands
   skylanders::portal::Element decision_element = skylanders::portal::Element::kNone;
   std::optional<Clock::time_point> error_since, check_shown;
@@ -240,7 +253,9 @@ void Watch(rex::memory::Memory* memory) {
     if (vars.trapping && !IsVariable(memory, vars.trapping, kTrappingVariable)) vars.trapping = 0;
     if (vars.error && !IsVariable(memory, vars.error, kErrorVariable)) vars.error = 0;
     if (vars.decision && !IsVariable(memory, vars.decision, kDecisionVariable)) vars.decision = 0;
-    const bool soon = !vars.state || !vars.tag || !vars.error || (trap_request && !vars.trapping);
+    if (vars.mode && !IsVariable(memory, vars.mode, kModeVariable)) vars.mode = 0;
+    const bool soon =
+        !vars.state || !vars.tag || !vars.error || !vars.mode || (trap_request && !vars.trapping);
     if ((soon || !vars.decision) &&
         (!last_scan || now - *last_scan >= (soon ? kRescanInterval : kDecisionRescanInterval))) {
       const Variables found = FindVariables(memory);
@@ -265,6 +280,15 @@ void Watch(rex::memory::Memory* memory) {
         vars.decision = found.decision;
         REXLOG_INFO("Portal prompt: the trap question's variable is at {:08X}", vars.decision);
       }
+      if (!vars.mode && found.mode) {
+        vars.mode = found.mode;
+        REXLOG_INFO("Portal prompt: the mode variable is at {:08X}", vars.mode);
+      }
+    }
+    const bool was_defeated = defeated;
+    defeated = vars.mode && ValueName(memory, vars.mode) == kDefeatedMode;
+    if (defeated != was_defeated) {
+      REXLOG_INFO("Portal prompt: {}", defeated ? "a Skylander fell and has to rest" : "the rest screen is gone");
     }
     const std::string state = vars.state ? ValueName(memory, vars.state) : std::string();
     if (state != last_state) {
@@ -322,15 +346,24 @@ void Watch(rex::memory::Memory* memory) {
     }
     g_busy.store(!state.empty());
     std::optional<uint32_t> player;
-    if (state == kNeedToyState || error_key.starts_with(kNeedsBreakKey)) player = 0;
+    if (state == kNeedToyState || error_key.starts_with(kNeedsBreakKey) || defeated) player = 0;
+    if (defeated) rest_seen = now;
+    const bool held = !player && waiting_for && asked_defeated && now - rest_seen < kRestHold;
+    if (held) player = waiting_for;
     if (player != waiting_for) {
       if (waiting_for && opened) skylanders::CloseAutoOpenedPortalMenu();
       waiting_for = player;
       since = now;
       opened = false;
+    } else if (player && !held && defeated != asked_defeated) {  // from the rest screen to "Need Toy", or back
+      since = now;
+      opened = false;
     }
-    if (waiting_for && !opened && now - since >= kOpenDelay) {
-      if (error_key.starts_with(kNeedsBreakKey)) {
+    if (!held) asked_defeated = defeated;
+    if (waiting_for && !held && !opened && now - since >= kOpenDelay) {
+      if (defeated) {
+        skylanders::OnlySkylanderTired();  // marks it and opens the menu of the one player it can be
+      } else if (error_key.starts_with(kNeedsBreakKey)) {
         // The tired Skylander is still on the portal: player 1's menu, to swap it.
         REXLOG_INFO("Portal prompt: a Skylander needs a break (the menu opens for player 1)");
         skylanders::AutoOpenPortalMenu(0);
