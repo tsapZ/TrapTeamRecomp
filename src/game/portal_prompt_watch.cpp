@@ -151,6 +151,10 @@ constexpr auto kDecisionRescanInterval = std::chrono::milliseconds(2000);
 // How long the game must keep waiting before the menu opens, so it comes up with the prompt
 // rather than during a one-frame flicker.
 constexpr auto kOpenDelay = std::chrono::milliseconds(100);
+// How long the menu the rest screen opened stays after it: the "Need Toy" state that follows is found by a search twice a
+// second. Closing it in between would put a Skylander that was lifted for the choice (portal_menu_take_off) back on, and
+// the game would show the rest screen again.
+constexpr auto kRestHold = std::chrono::milliseconds(1500);
 
 std::thread g_thread;
 std::atomic<bool> g_stop{false};
@@ -237,6 +241,8 @@ void Watch(rex::memory::Memory* memory) {
   Clock::time_point trap_since{};
   std::string last_trapping, last_decision;
   bool defeated = false;  // the screen that asks to take the fallen Skylander off
+  bool asked_defeated = false;  // the request waited for now is that screen's
+  std::chrono::steady_clock::time_point rest_seen{};
   bool decision_up = false;  // a story level's trap question stands
   skylanders::portal::Element decision_element = skylanders::portal::Element::kNone;
   std::optional<Clock::time_point> error_since, check_shown;
@@ -341,16 +347,20 @@ void Watch(rex::memory::Memory* memory) {
     g_busy.store(!state.empty());
     std::optional<uint32_t> player;
     if (state == kNeedToyState || error_key.starts_with(kNeedsBreakKey) || defeated) player = 0;
+    if (defeated) rest_seen = now;
+    const bool held = !player && waiting_for && asked_defeated && now - rest_seen < kRestHold;
+    if (held) player = waiting_for;
     if (player != waiting_for) {
       if (waiting_for && opened) skylanders::CloseAutoOpenedPortalMenu();
       waiting_for = player;
       since = now;
       opened = false;
-    } else if (player && defeated != was_defeated) {  // from the rest screen straight to "Need Toy", or back
+    } else if (player && !held && defeated != asked_defeated) {  // from the rest screen to "Need Toy", or back
       since = now;
       opened = false;
     }
-    if (waiting_for && !opened && now - since >= kOpenDelay) {
+    if (!held) asked_defeated = defeated;
+    if (waiting_for && !held && !opened && now - since >= kOpenDelay) {
       if (defeated) {
         skylanders::OnlySkylanderTired();  // marks it and opens the menu of the one player it can be
       } else if (error_key.starts_with(kNeedsBreakKey)) {
