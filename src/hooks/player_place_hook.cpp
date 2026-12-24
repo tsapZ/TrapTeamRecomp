@@ -19,6 +19,7 @@
 #include <rex/memory/utils.h>
 #include <rex/ppc/context.h>
 
+#include "hooks/seller_hook.h"
 #include "portal_rex/player_places.h"
 
 namespace {
@@ -68,6 +69,8 @@ REX_HOOK_RAW(sub_8230F3D8) {
 }
 
 void NoteActorPlace(uint8_t* base, uint32_t object) {
+  // The shop character in the hub (seller_hook.cpp) is looked for here; returns at once without a run that has him.
+  trapteamrecomp::SellerActor(base, object);
   // The count first: one load for the hundreds of objects that aren't the Skylander.
   if (HeapPointer(object) && (Load32(base, object + kReferences) & 0xFFFF) >= kFewestReferences &&
       skylanders::PlayerPlacesWanted()) {

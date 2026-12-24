@@ -41,7 +41,10 @@ registers = ["r1"]
 # (src/hooks/attribute_cheats_hook.cpp: cheat_always_crit, cheat_elemental_power), and the magic
 # moment's waits ("mmsky4 - show minion - update": time > mm seq data.timer) once the intro ran
 # figure_intro_seconds (src/hooks/figure_intro_hook.cpp), all off by default; r3 is read only by
-# the compare right after.
+# the compare right after. src/hooks/seller_hook.cpp hooks the whole function for the shop character
+# in the hub (a Soul Gem run with run_shop and run_seller, off by default): the number of the next op
+# at 0x8284E2F4 is put back or moved on by +0x1A for four checks of his script. The same store the
+# function does itself for a "no"; nothing else reads the difference.
 # 0x82291174 (fcmpu cr6,f0,f13) is in sub_82291130, which makes the frame time the game's update takes
 # (the global float at 0x82898BCC): the measured time kept between 0.5 and 3.0 times the nominal frame
 # time f11 (1/60 s; f13 = the lower bound, compared here). Above 120 FPS every frame still counted 1/120
