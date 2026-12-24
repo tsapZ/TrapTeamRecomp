@@ -4,7 +4,7 @@
 // here goes straight on to the game's own function.
 //
 // Read in the recompiled code, in the hub's own scripts (the unpacked Level_Hub_2014_02 and _03) and in a memory snapshot of the
-// first hub (2026-12-24). Not run yet; what the first run has to show is in the route tt_seller_page.txt.
+// first hub (2026-12-24). What a run has to show is in the route tt_seller_page.txt.
 //
 // Kaos. The Academy's second and third stage (Level_Hub_2014_02, _03) have an object "Kaos" with the script NPC_Kaos.ai. It
 // looks at the finished chapters: after chapters 6 to 9 and 12 to 16 he walks about and has three lines to say, at any other
@@ -40,6 +40,7 @@
 #include "hooks/seller_hook.h"
 
 #include <array>
+#include <bitset>
 #include <cstring>
 #include <span>
 #include <string>
@@ -66,8 +67,34 @@ extern "C" void sub_8226ED70(PPCContext& __restrict ctx, uint8_t* base);  // set
 namespace trapteamrecomp {
 namespace {
 
-using script::NameIs;
-using script::Readable;
+// Whether memory can be read is a system call of the PC's, and a slow one, and the hub has hundreds of objects and checks. So every
+// page is asked for once per frame (SellerFrame forgets them, the game may give memory back).
+std::bitset<1u << 20> g_pages;  // of 4 KB
+
+const uint8_t* Readable(uint8_t* base, uint32_t address, uint32_t size) {
+  if (address < 0x10000 || address > 0xFFFFFFFFu - size) return nullptr;
+  for (const uint32_t at : {address, address + size - 1}) {
+    if (g_pages[at >> 12]) continue;
+    if (!script::Readable(base, at, 1)) return nullptr;
+    g_pages.set(at >> 12);
+  }
+  return base + address;
+}
+
+bool ReadU32(uint8_t* base, uint32_t address, uint32_t& out) {
+  const uint8_t* p = Readable(base, address, 4);
+  if (p) out = rex::memory::load_and_swap<uint32_t>(p);
+  return p != nullptr;
+}
+
+// Whether the name pointer at `address` points to exactly `text`.
+bool NameIs(uint8_t* base, uint32_t address, const char* text) {
+  uint32_t string = 0;
+  if (!ReadU32(base, address, string)) return false;
+  const uint32_t size = uint32_t(std::strlen(text)) + 1;
+  const uint8_t* p = Readable(base, string & ~1u, size);  // the tag bit off
+  return p && std::memcmp(p, text, size) == 0;
+}
 
 // ---- Who sells -------------------------------------------------------------------------------------------------------------
 
@@ -131,6 +158,8 @@ constexpr uint32_t kCutscene = 0xB7019628;  // "Cutscene State", a value: 0 when
 
 bool g_watch = false;                                 // in the hub, in a run with the shop and the seller
 std::array<uint32_t, std::size(kCharacters)> g_met{};  // the hub's objects of the table, as their updates came by
+bool g_scene = false;                                 // LogWait's: a scene runs
+uint32_t g_waited = 0;                                // LogWait's: frames without him
 uint32_t g_seller = 0;                                // the one who sells
 uint32_t g_name = 0;                                  // his name's address, to tell him from another object in the same memory
 size_t g_character = 0;                               // his line in the table
@@ -159,6 +188,10 @@ bool IsActor(uint8_t* base, uint32_t actor) {
   return HeapPointer(actor) && Readable(base, actor, kActorSize) && Load(base, actor) == kActor;
 }
 bool Plays(uint8_t* base, uint32_t actor) { return IsActor(base, actor) && Load(base, actor + kState) < kGone; }
+
+bool AtOrigin(uint8_t* base, uint32_t place) {
+  return Load(base, place) == 0 && Load(base, place + 4) == 0 && Load(base, place + 8) == 0;
+}
 
 // A player's Skylander on the field, 0 for none.
 uint32_t Skylander(uint8_t* base, size_t player) {
@@ -249,6 +282,20 @@ void Unmute(uint8_t* base) {
   g_open = false;
 }
 
+// For the log only: a scene's start and end (no press counts in one), and once per stay why nobody is there yet after 900 frames.
+void LogWait(const skylanders::run::SellerSight& sight, bool idle, bool skylander) {
+  if (sight.cutscene != g_scene) {
+    g_scene = sight.cutscene;
+    REXLOG_INFO("Seller: a scene {}", g_scene ? "begins" : "is over");
+  }
+  if (sight.there) {
+    g_waited = 0;
+  } else if (g_waited < 900 && ++g_waited == 900) {
+    REXLOG_INFO("Seller: nobody there yet, the game {}, {} Skylander, {}", idle ? "loads nothing" : "still loads",
+                skylander ? "a" : "no", g_scene ? "in a scene" : "no scene");
+  }
+}
+
 // The run is off, or this hub is gone. Switched off in the hub, the game takes him away, unless he belongs there: then he goes
 // back to his round at his script's next check.
 void Leave(PPCContext& ctx, uint8_t* base, bool in_hub) {
@@ -264,6 +311,9 @@ void Leave(PPCContext& ctx, uint8_t* base, bool in_hub) {
   g_seller = g_name = g_ours = g_ours_name = 0;
   g_status = {};
   g_checks.clear();
+  g_pages.reset();
+  g_scene = false;
+  g_waited = 0;
 }
 
 // ---- The press -------------------------------------------------------------------------------------------------------------
@@ -275,14 +325,14 @@ void Leave(PPCContext& ctx, uint8_t* base, bool in_hub) {
 // own function goes on to the field at once (sub_8227F058; seen in the first run, 2026-12-24).
 bool FindStatus(uint8_t* base, uint32_t op) {
   uint32_t items = 0, item = 0, macro = 0, index = 0, list = 0, entries = 0, structure = 0;
-  if (!script::ReadU32(base, Load(base, op + 0x1C) + 0x14, items) || !script::ReadU32(base, items, item) ||
-      !script::ReadU32(base, item + 0x38, macro) || !script::ReadU32(base, item + 0x28, index) || index > 63 ||
-      !script::ReadU32(base, macro + 0x30, list) || !script::ReadU32(base, list + 0x14, entries) ||
-      !script::ReadU32(base, entries + 4 * index, structure)) {
+  if (!ReadU32(base, Load(base, op + 0x1C) + 0x14, items) || !ReadU32(base, items, item) ||
+      !ReadU32(base, item + 0x38, macro) || !ReadU32(base, item + 0x28, index) || index > 63 ||
+      !ReadU32(base, macro + 0x30, list) || !ReadU32(base, list + 0x14, entries) ||
+      !ReadU32(base, entries + 4 * index, structure)) {
     return false;
   }
   for (int k = 0; k < 4 && Readable(base, structure, 0x20) && Load(base, structure) == kScriptReference; ++k) {
-    if (!script::ReadU32(base, structure + 0x1C, structure)) return false;
+    if (!ReadU32(base, structure + 0x1C, structure)) return false;
   }
   if (!structure) return false;
   const bool again = structure == g_status.structure;  // looked at before: no second warning, but it may be filled by now
@@ -291,8 +341,8 @@ bool FindStatus(uint8_t* base, uint32_t op) {
   g_status = {structure, 0, 0};
   uint32_t count = 0;
   if (!Readable(base, structure, 0x20) || Load(base, structure) != kStructure ||
-      !script::ReadU32(base, structure + 0x18, list) || !script::ReadU32(base, list + 8, count) || count > 16 ||
-      !script::ReadU32(base, list + 0x14, items)) {
+      !ReadU32(base, structure + 0x18, list) || !ReadU32(base, list + 8, count) || count > 16 ||
+      !ReadU32(base, list + 0x14, items)) {
     if (!again) {
       REXLOG_WARN("Seller: {:08X} ({:08X}) is not a button's status", structure,
                   Readable(base, structure, 4) ? Load(base, structure) : 0);
@@ -301,7 +351,7 @@ bool FindStatus(uint8_t* base, uint32_t op) {
   }
   for (uint32_t k = 0; k < count; ++k) {
     uint32_t field = 0;
-    if (!script::ReadU32(base, items + 4 * k, field) || !Readable(base, field, 0x24)) continue;
+    if (!ReadU32(base, items + 4 * k, field) || !Readable(base, field, 0x24)) continue;
     if (NameIs(base, field + kName, "activated")) g_status.activated = field;
     if (NameIs(base, field + kName, "activator")) g_status.activator = field;
   }
@@ -346,7 +396,7 @@ bool ItemIs(uint8_t* base, uint32_t item, const char* name) {
 const Check* Classify(uint8_t* base, uint32_t op, std::span<const Check> checks) {
   const uint32_t path = Load(base, op + 0x1C), right = Load(base, op + 0x24);
   uint32_t literal = 0, count = 0, items = 0;
-  if (!Readable(base, path, 0x18) || !script::ReadU32(base, right + 8, literal) || !Readable(base, literal, 0x28) ||
+  if (!Readable(base, path, 0x18) || !ReadU32(base, right + 8, literal) || !Readable(base, literal, 0x28) ||
       Load(base, literal + 8) != 0) {  // no number, but something to look up
     return nullptr;
   }
@@ -400,6 +450,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
     return;
   }
   g_watch = true;
+  g_pages.reset();
   if (g_seller && (!Plays(base, g_seller) || Load(base, g_seller + kName) != g_name)) {
     REXLOG_INFO("Seller: the game took the character away");
     Unmute(base);
@@ -414,6 +465,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
   sight.there = g_seller != 0;
   sight.may_open = idle && !sight.cutscene;  // the button's own loop lets no press through in a talk or a menu
   sight.players = (first ? 1u : 0u) | (Skylander(base, 1) ? 2u : 0u);
+  LogWait(sight, idle, first != 0);
   if (skylanders::run::SellerFrame(sight).make && sight.calm) PlaceSeller(ctx, base);
 }
 
@@ -425,6 +477,10 @@ void SellerActor(uint8_t* base, uint32_t actor) {
     if (g_met[k] == actor) return;
     // The first letters by a plain read, the game has just used the object, and there are hundreds of them.
     if (std::memcmp(base + name, kCharacters[k].name, 4) == 0 && NameIs(base, actor + kName, kCharacters[k].name)) {
+      // Beside the level's own one there is an object of the same name at 0 0 0, which nobody sees. And the first one found
+      // stays it, or two of a name would take turns in every frame.
+      if (AtOrigin(base, actor + kPutPlace) && AtOrigin(base, actor + kPlace)) return;
+      if (g_met[k] && Plays(base, g_met[k]) && NameIs(base, g_met[k] + kName, kCharacters[k].name)) return;
       g_met[k] = actor;
       g_checks.clear();  // maybe another stage's, with other ops at the same addresses
       return;
