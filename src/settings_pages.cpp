@@ -112,7 +112,7 @@ SettingsPage GraphicsPage() {
                 "How large the game draws its 3D world, before \"Resolution\" makes it larger.\n"
                 "Low: softer, for weak PCs.\n"
                 "Original: as on the Xbox 360, a bit soft.\n"
-                "Full: sharper at every step of it.\n"
+                "Full: sharper at every step of \"Resolution\".\n"
                 "\n"
                 "Full costs about a fifth of the frame rate at 2x and almost nothing at 1x. Only works with DirectX "
                 "12.",
@@ -382,7 +382,7 @@ SettingsPage GamePage() {
   // hooks/nightmare_hook.cpp: a cutscene's or talk line's "skippable" read as yes (as Giants').
   page.settings.push_back({"skip_talks", "Skip dialogue with B",
                            "Dialoge mit B \xC3\xBC" "berspringen",
-                           "The skip button skips every cutscene and talk in the levels, also the ones "
+                           "The skip button skips all cutscenes and dialogue in the levels, even those "
                            "the game only lets you skip when you play a level again. Nothing is skipped "
                            "without a press.",
                            "Die \xC3\x9C" "berspringen-Taste \xC3\xBC" "berspringt jede Zwischensequenz und "
@@ -393,7 +393,7 @@ SettingsPage GamePage() {
       {"figure_intro_seconds", "Skylander intro", "Skylander-Vorstellung",
        "When a Skylander comes onto the portal, the game shows it with its name before you can play.\n"
        "Original: about 4.5 seconds.\n"
-       "Short: 1.5 seconds, the figure change is about 3 seconds quicker.",
+       "Short: 1.5 seconds. Changing figures is about 3 seconds quicker.",
        "Wenn ein Skylander aufs Portal kommt, zeigt ihn das Spiel mit Namen, bevor man spielen "
        "kann.\n"
        "Wie im Spiel: etwa 4,5 Sekunden.\n"
@@ -411,8 +411,8 @@ SettingsPage PortalPage() {
   SettingsPage page{"Portal", "Portal", {}};
   Setting mode{"portal_mode", "Portal", "Portal",
                "Where the figures come from.\n"
-               "Automatic: the portal menu (Xbox button) puts figures on, and a real Portal of Power works as soon "
-               "as it's plugged in, for the figures you have and the ones you don't.\n"
+               "Automatic: the portal menu (Xbox button) has every figure, and a real Portal of Power works too as "
+               "soon as it's plugged in.\n"
                "Virtual: only the menu; a real portal is ignored.\n"
                "Real portal only: no menu.\n"
                "None: no portal at all.\n"
@@ -613,7 +613,7 @@ SettingsPage ControlsPage() {
        "Play with the keyboard as a controller.", "Mit der Tastatur als Controller spielen."});
   Setting keyboard_player{
       "keyboard_player", "Keyboard plays as", "Tastatur spielt als",
-      "Which player the keyboard is. Controllers are assigned in the player menu (L3 + R3).",
+      "Which player the keyboard controls. Controllers are assigned in the player menu (L3 + R3).",
       "Welcher Spieler die Tastatur ist. Controller teilst du im Spieler-Men\xC3\xBC zu (L3 + R3).",
       {{"1", "Player 1", "Spieler 1"},
        {"2", "Player 2", "Spieler 2"}}};

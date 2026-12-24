@@ -27,7 +27,7 @@ which card you have.
 |---|---|---|
 | **Preset**<br><sub>Next start</sub> | Fastest / Performance / **Quality** / Best / As on the console | Sets the most important picture settings for you, all at once.<br>Performance: for weaker PCs.<br>Quality (recommended): for most gaming PCs. Sharp on screens up to 1440p, and much faster than Best on a 4K screen.<br>Best: for 4K screens and a strong graphics card.<br>Fastest: for laptops and PCs without a graphics card of their own. A bit softer than on the Xbox 360.<br>As on the console: the picture of the Xbox 360, at 30 FPS.<br>From Performance to Quality to Best, each step roughly halves the frame rate. |
 | **Resolution**<br><sub>Next start</sub> | 1x (720p) / **2x (1440p)** / 3x (4K) / 4x | How finely the game draws its picture. 1x is close to the console.<br>2x: sharp on screens up to 1440p.<br>3x: for 4K screens.<br>Higher is sharper but slower: each step roughly halves the frame rate. |
-| **Base resolution**<br><sub>Next start</sub> | Low (960x544) / Original (1040x620) / **Full (720p)** | How large the game draws its 3D world, before "Resolution" makes it larger.<br>Low: softer, for weak PCs.<br>Original: as on the Xbox 360, a bit soft.<br>Full: sharper at every step of it.<br>Full costs about a fifth of the frame rate at 2x and almost nothing at 1x. Only works with DirectX 12. |
+| **Base resolution**<br><sub>Next start</sub> | Low (960x544) / Original (1040x620) / **Full (720p)** | How large the game draws its 3D world, before "Resolution" makes it larger.<br>Low: softer, for weak PCs.<br>Original: as on the Xbox 360, a bit soft.<br>Full: sharper at every step of "Resolution".<br>Full costs about a fifth of the frame rate at 2x and almost nothing at 1x. Only works with DirectX 12. |
 | **Sharpening**<br><sub>Next start</sub> | Off / On / **Automatic** | Makes the finished picture crisper.<br>Off: a softer picture.<br>On: sharper.<br>Automatic (recommended): sharper too, and better than On when your screen is larger than the picture.<br>Costs almost nothing. The methods behind it are called CAS and FSR. |
 | **Sharpening strength**<br><sub>Next start</sub> | **Normal** / High / Maximum | How strongly "Sharpening" works.<br>Normal: gentle.<br>High: shows more fine detail.<br>Maximum: can look grainy.<br>Changes nothing while "Sharpening" is off, or while its Automatic enlarges the picture. |
 | **Smooth sky and fog**<br><sub>Next start</sub> | **On** / Off | The colours of skies and fog fade softly into each other.<br>Off: you may see stripes in them. |
@@ -61,8 +61,8 @@ which card you have.
 | **Language**<br><sub>Next start</sub> | **Automatic** / English / Deutsch / Français / Español / Italiano | Text and voices: the ones your disc has.<br>Automatic: the language of Windows, if the disc has it. |
 | **Skip logos**<br><sub>Next start</sub> | On / **Off** | Skips the Activision and Toys for Bob logo videos at start-up. |
 | **Skip intro movie** | On / **Off** | Skips the long movie at the start of a new game. |
-| **Skip dialogue with B** | On / **Off** | The skip button skips every cutscene and talk in the levels, also the ones the game only lets you skip when you play a level again. Nothing is skipped without a press. |
-| **Skylander intro** | **Original** / Short | When a Skylander comes onto the portal, the game shows it with its name before you can play.<br>Original: about 4.5 seconds.<br>Short: 1.5 seconds, the figure change is about 3 seconds quicker. |
+| **Skip dialogue with B** | On / **Off** | The skip button skips all cutscenes and dialogue in the levels, even those the game only lets you skip when you play a level again. Nothing is skipped without a press. |
+| **Skylander intro** | **Original** / Short | When a Skylander comes onto the portal, the game shows it with its name before you can play.<br>Original: about 4.5 seconds.<br>Short: 1.5 seconds. Changing figures is about 3 seconds quicker. |
 | **Skip movies with a button** | Off / **Start** / A / Start or A | Ends the movie that is playing when you press this button, as if it had played out. Scenes the game draws itself are not movies and play as usual. |
 | **Discord status** | **On** / Off | Shows on your Discord profile which Skylanders game you play, with which Skylander and where, while the Discord app runs on this PC.<br>Your Discord friends see it. Switch it off here if you don't want that. |
 | **Volume** | Off ... **100 %** | How loud the game is, heard while you change it.<br>Windows' own volume stays as it is. |
@@ -72,7 +72,7 @@ which card you have.
 
 | Setting | Choices (**bold** = how it starts) | What it does |
 |---|---|---|
-| **Portal**<br><sub>Next start</sub> | **Automatic (menu + real portal)** / Virtual (menu only) / Real portal only / None | Where the figures come from.<br>Automatic: the portal menu (Xbox button) puts figures on, and a real Portal of Power works as soon as it's plugged in, for the figures you have and the ones you don't.<br>Virtual: only the menu; a real portal is ignored.<br>Real portal only: no menu.<br>None: no portal at all.<br>Real figures are backed up in figures\\real before the game writes to them. |
+| **Portal**<br><sub>Next start</sub> | **Automatic (menu + real portal)** / Virtual (menu only) / Real portal only / None | Where the figures come from.<br>Automatic: the portal menu (Xbox button) has every figure, and a real Portal of Power works too as soon as it's plugged in.<br>Virtual: only the menu; a real portal is ignored.<br>Real portal only: no menu.<br>None: no portal at all.<br>Real figures are backed up in figures\\real before the game writes to them. |
 | **Open menu automatically** | **On** / Off | When the game asks for a Skylander, the portal menu comes up for that player. |
 | **Menu takes Skylander off** | On / **Off** | What happens when you open the portal menu while playing.<br>Off: your Skylander stays on and the game pauses.<br>On: your Skylander comes off, as if you lifted the toy, and the game shows its own portal screen. Closing the menu puts it back on. |
 | **Show only my figures** | On / **Off** | The portal menu lists only the figures you have a figure file for, in Documents\\Skylanders\\Figures (for example copies of your own toys).<br>Off: every Skylander of the game. |
@@ -92,7 +92,7 @@ which card you have.
 | **Player menu** | **L3+R3 (press both sticks)** / Back+LB / Off | Opens the player menu: which controller plays as which player (keyboard: F9). |
 | **Settings menu** | **Back+RB** / Back+X | Opens this menu (keyboard: F4). With Back+X, Quick swap has no button. |
 | **Keyboard and mouse** | **On** / Off | Play with the keyboard as a controller. |
-| **Keyboard plays as** | **Player 1** / Player 2 | Which player the keyboard is. Controllers are assigned in the player menu (L3 + R3). |
+| **Keyboard plays as** | **Player 1** / Player 2 | Which player the keyboard controls. Controllers are assigned in the player menu (L3 + R3). |
 
 ## Extras
 
