@@ -45,6 +45,7 @@
 #include <rex/system/xmemory.h>
 
 #include "dev/where.h"
+#include "hooks/gem_mark_hook.h"
 #include "portal_rex/soul_gems.h"
 
 namespace {
@@ -269,6 +270,8 @@ REX_HOOK_RAW(sub_821D3110) {
       std::memcpy(told, place, sizeof(told));
     }
   }
+  // Random Soul Gems (run_gem_random): the question mark in the gems and the pickup's message (gem_mark_hook.cpp).
+  trapteamrecomp::GemMarkFrame(base);
   trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }

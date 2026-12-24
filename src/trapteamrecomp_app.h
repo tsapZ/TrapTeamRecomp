@@ -26,6 +26,7 @@
 #include "dev/input_script.h"
 #include "dev/write_watch.h"
 #include "hooks/ultrawide_hook.h"
+#include "hooks/gem_mark_hook.h"
 #include "hooks/level_finish_hook.h"
 #include "hooks/where_hook.h"
 #include "game/controller_picture.h"
@@ -305,7 +306,10 @@ class TrapteamrecompApp : public rex::ReXApp {
 #endif
     if (font) ImGui::GetIO().FontDefault = font;
     // The menus' titles and text in the game's own fonts (its bitmap fonts font_002, font_001).
-    skylanders::SetGameFonts(trapteamrecomp::LoadGameFonts(game_data_root_));
+    const skylanders::GameFonts fonts = trapteamrecomp::LoadGameFonts(game_data_root_);
+    // And the question mark for the Soul Gems while they bring random Skylanders.
+    trapteamrecomp::InstallGemMark(fonts);
+    skylanders::SetGameFonts(fonts);
     skylanders::AddPortalMenuFonts(atlas);
   }
 
