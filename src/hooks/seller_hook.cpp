@@ -62,7 +62,6 @@ REXCVAR_DECLARE(bool, run_seller);
 extern "C" void __imp__sub_82285C88(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void sub_8226E870(PPCContext& __restrict ctx, uint8_t* base);  // copy(object, place, facing) -> the new object
 extern "C" void sub_8226ED70(PPCContext& __restrict ctx, uint8_t* base);  // set state(object, state)
-extern "C" void sub_82283140(PPCContext& __restrict ctx, uint8_t* base);  // resolve(out, path, items left out, 0)
 
 namespace trapteamrecomp {
 namespace {
@@ -115,6 +114,7 @@ constexpr Character kCharacters[] = {
 constexpr uint32_t kActor = 0x820F0430;      // the vtables, see the top
 constexpr uint32_t kStructure = 0x8210B5F0;
 constexpr uint32_t kValue = 0x82109360;
+constexpr uint32_t kScriptReference = 0x821095A8;
 constexpr uint32_t kName = 0x08, kPutPlace = 0x24, kPlace = 0x3C, kState = 0x54, kActorSize = 0xA0;
 constexpr uint32_t kTurn = 0x10;  // of a place
 constexpr uint32_t kGone = 3;     // from this state on
@@ -268,29 +268,35 @@ void Leave(PPCContext& ctx, uint8_t* base, bool in_hub) {
 
 // ---- The press -------------------------------------------------------------------------------------------------------------
 
-// The status structure of the op's path (`status.activated` without its last name) and its two fields.
-bool FindStatus(PPCContext& ctx, uint8_t* base, uint32_t op) {
-  uint32_t structure = 0;
-  {
-    GuestCall call(ctx);
-    const uint32_t out = call.scratch();
-    Store(base, out, 0);
-    ctx.r3.u64 = out;
-    ctx.r4.u64 = Load(base, op + 0x1C);
-    ctx.r5.u64 = 1;  // all but the last item, as the scripts' set-value op asks (sub_82284A08)
-    ctx.r6.u64 = 0;
-    sub_82283140(ctx, base);
-    if (ctx.r3.u32) structure = Load(base, out);
+// The status structure behind the op's path `status.activated` and its two fields. The path's first name is a parameter of the
+// macro that asked for the button just before ("Level - Prompt - Check"): +0x38 the macro, +0x28 which of its parameters; the
+// macro's list at +0x30 has a reference there (its target at +0x1C) to the button's own structure. Memory only: the game has
+// just read the same way (sub_82268468, sub_82279EC0). Its resolver sub_82283140 is no way to the structure, the structure's
+// own function goes on to the field at once (sub_8227F058; seen in the first run, 2026-12-24).
+bool FindStatus(uint8_t* base, uint32_t op) {
+  uint32_t items = 0, item = 0, macro = 0, index = 0, list = 0, entries = 0, structure = 0;
+  if (!script::ReadU32(base, Load(base, op + 0x1C) + 0x14, items) || !script::ReadU32(base, items, item) ||
+      !script::ReadU32(base, item + 0x38, macro) || !script::ReadU32(base, item + 0x28, index) || index > 63 ||
+      !script::ReadU32(base, macro + 0x30, list) || !script::ReadU32(base, list + 0x14, entries) ||
+      !script::ReadU32(base, entries + 4 * index, structure)) {
+    return false;
+  }
+  for (int k = 0; k < 4 && Readable(base, structure, 0x20) && Load(base, structure) == kScriptReference; ++k) {
+    if (!script::ReadU32(base, structure + 0x1C, structure)) return false;
   }
   if (!structure) return false;
-  if (structure == g_status.structure) return g_status.activator && StatusThere(base);
+  const bool again = structure == g_status.structure;  // looked at before: no second warning, but it may be filled by now
+  if (again && g_status.activator) return StatusThere(base);
   Unmute(base);  // of the old one, if there was one
   g_status = {structure, 0, 0};
-  uint32_t list = 0, count = 0, items = 0;
+  uint32_t count = 0;
   if (!Readable(base, structure, 0x20) || Load(base, structure) != kStructure ||
       !script::ReadU32(base, structure + 0x18, list) || !script::ReadU32(base, list + 8, count) || count > 16 ||
       !script::ReadU32(base, list + 0x14, items)) {
-    REXLOG_WARN("Seller: {:08X} is not a button's status", structure);
+    if (!again) {
+      REXLOG_WARN("Seller: {:08X} ({:08X}) is not a button's status", structure,
+                  Readable(base, structure, 4) ? Load(base, structure) : 0);
+    }
     return false;
   }
   for (uint32_t k = 0; k < count; ++k) {
@@ -300,13 +306,15 @@ bool FindStatus(PPCContext& ctx, uint8_t* base, uint32_t op) {
     if (NameIs(base, field + kName, "activator")) g_status.activator = field;
   }
   const bool found = g_status.activator && StatusThere(base);
-  REXLOG_INFO("Seller: his button's status is at {:08X}{}", structure, found ? "" : ", without the fields of a press");
+  if (found || !again) {
+    REXLOG_INFO("Seller: his button's status is at {:08X}{}", structure, found ? "" : ", without the fields of a press");
+  }
   return found;
 }
 
 // His script asks whether his button was pressed (`op`).
-void Pressed(PPCContext& ctx, uint8_t* base, uint32_t op) {
-  if (!FindStatus(ctx, base, op) || Load(base, g_status.activated + 0x20) == 0) return;
+void Pressed(uint8_t* base, uint32_t op) {
+  if (!FindStatus(base, op) || Load(base, g_status.activated + 0x20) == 0) return;
   if (g_open) {
     if (!skylanders::run::SellerHolds(g_player, g_visit)) Unmute(base);
     return;
@@ -437,16 +445,14 @@ REX_HOOK_RAW(sub_82285C88) {
     return;
   }
   const uint32_t self = Load(base, kRunning);
-  if (check->answer == Answer::kPress) {
-    if (self != g_seller) {
-      __imp__sub_82285C88(ctx, base);
-      return;
-    }
-    Pressed(ctx, base, op);
+  if (check->answer == Answer::kPress && self != g_seller) {
+    __imp__sub_82285C88(ctx, base);
+    return;
   }
   const uint32_t next = Load(base, kNextOp);
   __imp__sub_82285C88(ctx, base);
   const bool yes = Load(base, kNextOp) == next;
+  if (check->answer == Answer::kPress) Pressed(base, op);  // after the game's own look, which finds the button's status
   const bool want = check->answer == Answer::kYes || check->answer == Answer::kStay;
   if (check->answer == Answer::kStay && !yes) {
     g_ours = self;
