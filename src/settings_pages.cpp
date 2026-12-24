@@ -530,17 +530,17 @@ SettingsPage PortalPage() {
        "Wenn ein gefangener Schurke \xC3\xBC" "ber die Lautsprecher des PCs spricht, erscheint unten "
        "links sein Bild mit einem Ring, der zu seiner Stimme pulsiert."});
   // The trap light of a real Trap Team portal (Core of Light #153): the Xbox 360 game's way, or the Wii U / Xbox One
-  // way built from the 360 game's own flashes (skylanders-portal portal_trap_light; Automatic mode only).
+  // way built from the villain's voice and the 360 game's own flashes (skylanders-portal portal_trap_light; Automatic
+  // mode only).
   page.settings.push_back(
       {"portal_trap_light", "Trap light", "Fallenlicht",
        "The trap light of a real Trap Team portal (Automatic mode).\n"
-       "Xbox 360: full white while a trap sits in it, as the Xbox 360 game does.\n"
-       "Wii U: dark while the trap just sits there, flashing when your villain is summoned or talks, as on "
-       "the Wii U and Xbox One.",
+       "Xbox 360: on while your villain talks, as on an Xbox 360.\n"
+       "Wii U: fades in and out with its voice, and flashes when it is summoned, as on the Wii U and Xbox One.",
        "Das Fallenlicht eines echten Trap-Team-Portals (Modus Automatisch).\n"
-       "Xbox 360: wei\xC3\x9F, solange eine Falle darin steckt, wie im Xbox-360-Spiel.\n"
-       "Wii U: dunkel, solange die Falle nur steckt, und es blinkt, wenn dein Schurke gerufen wird oder "
-       "spricht, wie auf Wii U und Xbox One.",
+       "Xbox 360: an, solange dein Schurke spricht, wie auf einer Xbox 360.\n"
+       "Wii U: wird mit seiner Stimme sanft heller und dunkler und blinkt, wenn er gerufen wird, wie auf "
+       "Wii U und Xbox One.",
        {{"x360", "Xbox 360", "Xbox 360"}, {"wiiu", "Wii U", "Wii U"}}});
   return page;
 }

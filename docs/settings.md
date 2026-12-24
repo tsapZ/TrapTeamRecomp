@@ -80,7 +80,7 @@ which card you have.
 | **Portal speaker** | **On** / PC speakers / Off | Trapped villains talk through the portal's speaker.<br>On: on your real portal's own speaker when it has one (Portal on Real portal only, or on Automatic with a Trap Team portal), else on the PC's speakers.<br>PC speakers: always on the PC, also with Real portal only.<br>Off: silent. |
 | **Portal speaker volume**<br><sub>Next start</sub> | **100 %** / 75 % / 50 % / 25 % | How loud the portal speaker plays: on the PC's speakers, and on a real PS3/Wii U portal's own speaker (lower it if the portal's sound distorts). |
 | **Show who talks** | **On** / Off | While a trapped villain talks through the PC's speakers, its picture shows at the bottom left with a ring that pulses to its voice. |
-| **Trap light** | **Xbox 360** / Wii U | The trap light of a real Trap Team portal (Automatic mode).<br>Xbox 360: full white while a trap sits in it, as the Xbox 360 game does.<br>Wii U: dark while the trap just sits there, flashing when your villain is summoned or talks, as on the Wii U and Xbox One. |
+| **Trap light** | **Xbox 360** / Wii U | The trap light of a real Trap Team portal (Automatic mode).<br>Xbox 360: on while your villain talks, as on an Xbox 360.<br>Wii U: fades in and out with its voice, and flashes when it is summoned, as on the Wii U and Xbox One. |
 
 ## Menu buttons
 
