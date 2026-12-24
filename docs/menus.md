@@ -78,7 +78,7 @@ one to take off, Continue takes them off. See [portal.md](portal.md#portal-check
   graphics card, DirectX or Vulkan (`gpu_backend`).
 - **Game:** language (automatic, English, German, French, Spanish, Italian), skip logos, skip intro movie, the figure intro ("Short": `figure_intro_seconds`),
   achievements, quit and restart the game.
-- **Portal:** virtual / both / USB / none (`portal_mode`), open menu automatically, show show only my figures, figures from later games, the player menu, the portal speaker (`portal_audio`) and its
+- **Portal:** virtual / both / USB / none (`portal_mode`), open menu automatically, show only my figures, *Shared progress* (`portal_shared_progress`, off: all versions of a Skylander have the same level, gold and upgrades), figures from later games, the player menu, the portal speaker (`portal_audio`) and its
   volume (`portal_speaker_volume`), showing who talks from a trap (`portal_speaker_overlay`).
 - **Controls:** the menu buttons, each with a few choices that don't clash, keyboard and mouse,
   which player the keyboard is; the info panel shows the buttons on the game's own controller
