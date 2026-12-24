@@ -71,7 +71,7 @@ one to take off, Continue takes them off. See [portal.md](portal.md#portal-check
 
 - **Graphics:** preset (As on the console: 1x without sharpening, 30 FPS, #72; Performance: scale 1 + FSR, base resolution Original; Quality: scale 2 + Automatic sharpening + base resolution Full; Best: scale 3, the same),
   resolution (`resolution_scale`), the base resolution (`scene_size`, Full),
-  sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging) and its strength (`present_cas_additional_sharpness`), smooth sky and fog (`present_dither`, on), distance sharpness (`anisotropic_override`), HD textures on or off (`hd_textures`, with a pack installed), crisp edges (`fxaa_follow_resolution_scale`), extra smooth edges (`swap_post_effect`), glow (`bloom_strength`), motion blur (`motion_blur_strength`),
+  sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging) and its strength (`present_cas_additional_sharpness`), smooth sky and fog (`present_dither`, on), distance sharpness (`anisotropic_override`), crisp edges (`fxaa_follow_resolution_scale`), extra smooth edges (`swap_post_effect`), glow (`bloom_strength`), motion blur (`motion_blur_strength`),
   fullscreen, the screen it opens on (`monitor`), window size.
 - **Frame rate:** the frame rate (`frame_rate_limit`: 30 as on the console, 60 by default, more;
   this game already presents every frame, so the limit alone sets it), VSync, graphics accuracy,

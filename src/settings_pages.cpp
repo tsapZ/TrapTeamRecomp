@@ -187,7 +187,6 @@ SettingsPage GraphicsPage() {
        "\n"
        "Kostet etwa 1 % der Bildrate. In vielen Spielen hei\xC3\x9Ft das Texturfilter.",
        {{"0", "Off", "Aus"}, {"3", "4x", "4x"}, {"4", "8x", "8x"}, {"5", "16x", "16x"}}});
-  page.settings.push_back(skylanders::HdTexturesSetting());  // the pack's on / off (all six games)
   page.settings.push_back(
       {"fxaa_follow_resolution_scale", "Crisp edges", "Scharfe Kanten",
        "The game smooths jagged edges by itself.\n"
