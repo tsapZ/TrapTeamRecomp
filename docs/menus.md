@@ -69,22 +69,16 @@ one to take off, Continue takes them off. See [portal.md](portal.md#portal-check
 
 `portal_rex/settings_menu.cpp` draws the menu; `src/settings_pages.cpp` describes its pages:
 
-- **Graphics:** preset (As on the console: 1x without sharpening, 30 FPS, #72; Performance: scale 1 + FSR, no native 3D picture; Quality: scale 2 + Automatic sharpening + native
-  3D picture; Best: scale 3, the same),
-  internal resolution (`resolution_scale`), the native 3D picture (`scene_size`, on),
-  sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging) and its strength (`present_cas_additional_sharpness`), smooth
-  gradients (`present_dither`, on), texture filtering (`anisotropic_override`), HD textures on or off (`hd_textures`, with a pack installed), the game's own
-  edge smoothing kept sharp (`fxaa_follow_resolution_scale`), extra edge smoothing
-  (`swap_post_effect`), glow (`bloom_strength`), motion blur (`motion_blur_strength`),
+- **Graphics:** preset (As on the console: 1x without sharpening, 30 FPS, #72; Performance: scale 1 + FSR, base resolution Original; Quality: scale 2 + Automatic sharpening + base resolution Full; Best: scale 3, the same),
+  resolution (`resolution_scale`), the base resolution (`scene_size`, Full),
+  sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging) and its strength (`present_cas_additional_sharpness`), smooth sky and fog (`present_dither`, on), distance sharpness (`anisotropic_override`), HD textures on or off (`hd_textures`, with a pack installed), crisp edges (`fxaa_follow_resolution_scale`), extra smooth edges (`swap_post_effect`), glow (`bloom_strength`), motion blur (`motion_blur_strength`),
   fullscreen, the screen it opens on (`monitor`), window size.
 - **Frame rate:** the frame rate (`frame_rate_limit`: 30 as on the console, 60 by default, more;
-  this game already presents every frame, so the limit alone sets it), VSync, render path,
-  graphics card, graphics interface (D3D12 or Vulkan).
-- **Game:** language (automatic, English, German, French, Spanish, Italian), skip the logo
-  movies, skip the opening movie, the figure intro ("Short": `figure_intro_seconds`),
+  this game already presents every frame, so the limit alone sets it), VSync, graphics accuracy,
+  graphics card, DirectX or Vulkan (`gpu_backend`).
+- **Game:** language (automatic, English, German, French, Spanish, Italian), skip logos, skip intro movie, the figure intro ("Short": `figure_intro_seconds`),
   achievements, quit and restart the game.
-- **Portal:** virtual / both / USB / none (`portal_mode`), the portal menu opening by itself, only my
-  figures, later games' figures, the player menu, the portal speaker (`portal_audio`) and its
+- **Portal:** virtual / both / USB / none (`portal_mode`), open menu automatically, show show only my figures, figures from later games, the player menu, the portal speaker (`portal_audio`) and its
   volume (`portal_speaker_volume`), showing who talks from a trap (`portal_speaker_overlay`).
 - **Controls:** the menu buttons, each with a few choices that don't clash, keyboard and mouse,
   which player the keyboard is; the info panel shows the buttons on the game's own controller
@@ -93,8 +87,8 @@ one to take off, Continue takes them off. See [portal.md](portal.md#portal-check
   button does in the game (`pad_map_a` ... `pad_map_rs`, e.g. a shoulder button doing B's job) and
   how strongly each player's controller vibrates (`pad_rumble_p1` / `_p2`, 10 % steps, the
   controller buzzes at each change; SwapForceRecomp #71, #73).
-- **Extras:** Nightmare from the start (`nightmare_from_start`, off); the cheats (achievements don't
-  unlock while one is on): no health loss (`cheat_no_health_loss`, off), villain time only drops on
+- **Extras:** unlock Nightmare mode (`nightmare_from_start`, off); the cheats (achievements don't
+  unlock while one is on): invincible (`cheat_no_health_loss`, off), villain time only drops on
   hits (`cheat_villain_time_hits_only`, off, #18).
 - **Advanced:** opens the SDK's list of every setting (F11, keyboard and mouse).
 
