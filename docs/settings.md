@@ -99,7 +99,7 @@ which card you have.
 | Setting | Choices (**bold** = how it starts) | What it does |
 |---|---|---|
 | **Nightmare from the start** | On / **Off** | The hardest difficulty can be picked right away, without finishing Story Mode first.<br>Your save stays as it is: with this off, Nightmare is locked again until you unlock it. |
-| **Show cheats** | **On** / Off | Off takes every cheat off this page and switches them off; achievements unlock as usual again. The page leaves them out from the next time the menu opens. |
+| **Show cheats** | **On** / Off | Off takes every cheat off this page and switches them off; achievements unlock as usual again. |
 | **Cheats pause achievements** | **On** / Off | On, achievements don't unlock while a cheat is on. Off, they unlock with cheats on too; they are only on this PC either way. |
 | **No health loss** | On / **Off** | Your Skylanders don't lose health when they get hit. Only the first hit after a Skylander comes in still counts: that's how the game tells your Skylander from the enemies.<br>While this is on, achievements don't unlock (unless Cheats pause achievements is off). |
 | **Traptanium boost always on** | On / **Off** | Trap Masters always have their Traptanium boost: their weapon glows and grows, and their hits do 1.5 times the damage, not only in the fights where the game turns it on.<br>While this is on, achievements don't unlock (unless Cheats pause achievements is off). |
