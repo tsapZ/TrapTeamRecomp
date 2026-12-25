@@ -49,6 +49,7 @@
 #include "toy_upgrades.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <charconv>
 #include <chrono>
@@ -59,6 +60,7 @@
 #include <string_view>
 #include <thread>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <rex/logging.h>
@@ -103,6 +105,41 @@ constexpr std::string_view kElementSuffix = "_64.png";
 constexpr std::string_view kElements[] = {"air",   "dark",  "earth", "fire",   "life",
                                           "light", "magic", "tech",  "undead", "water"};
 constexpr std::string_view kGoldPicture = "levels/includes/ui_main/sprites/stats/coin.png";
+
+// The Soul Gems for the shop page of a run (portal_rex/run_shop_look.h), as art "soulgem:frame" and "soulgem:<toy id>": every
+// level's scene has the silver frame of the game's collection, "Levels/Includes/UI_Main/sprites/collections/soulGemFrame.png"
+// (171x171, its middle is open), and the pictures in the level's own gems, "ColorMap#2014_<name>_soulgem#11" (128x128), one for
+// each of this game's 36 new Skylanders. The older ones have none and get their figure's picture in the frame. Found
+// 2026-12-24 by the pictures' names in all level archives; the names are those of the portraits, which gave the toy ids.
+constexpr char kLevelDir[] = "level";
+constexpr std::string_view kSoulGemFrame = "/collections/soulgemframe.png";
+constexpr std::string_view kSoulGemStart = "colormap#2014_", kSoulGemEnd = "_soulgem#11";
+struct SoulGemLevel {
+  const char* archive;
+  std::array<std::pair<uint16_t, std::string_view>, 3> gems;  // toy id and name; id 0: none
+};
+constexpr SoulGemLevel kSoulGemLevels[] = {
+    {"Level_300_BirdCage", {{{462, "crocshot"}, {481, "bonesaw"}}}},
+    {"Level_301_The_Machine", {{{459, "broadside"}}}},
+    {"Level_302_Chompywurm", {{{475, "shamrock"}}}},
+    {"Level_303_DOTA", {{{467, "void"}, {469, "basketcase"}}}},
+    {"Level_304_Water_Wave", {{{463, "lobstar"}, {468, "paradox"}}}},
+    {"Level_305_WilikinFactory", {{{452, "discjockey"}, {455, "rampage"}}}},
+    {"Level_306_Copter", {{{472, "chopper"}}}},
+    {"Level_307_clockworks", {{{451, "mistertwister"}, {457, "boulderdash"}}}},
+    {"Level_308_NiteLite", {{{484, "shadowrunner"}}}},
+    {"Level_309_Sewers", {{{465, "siren"}, {477, "buzzerker"}}}},
+    {"Level_310_DreamLand", {{{458, "heatshield"}, {480, "frightengale"}}}},
+    {"Level_311_Arkeyan_Mechanism", {{{456, "aftershock"}, {478, "kingkut"}}}},
+    {"Level_312_Starlands", {{{466, "brainwave"}}}},
+    {"Level_313_Tutorial", {{{453, "airstrike"}, {470, "bruteforce"}, {483, "aurora"}}}},
+    {"Level_314_Tutorial_2", {{{476, "foodfight"}, {485, "eclipse"}}}},
+    {"Level_316_PirateFortress", {{{450, "typhoon"}, {454, "tantrum"}, {474, "bushwhack"}}}},
+    {"Level_318_DOTAFortress", {{{461, "forge"}, {464, "seasaw"}, {473, "trax"}}}},
+    {"Level_319_Pyramid", {{{479, "snippit"}}}},
+    {"Level_320_ElementOfLight", {{{482, "knightlight"}}}},
+    {"Level_326_SciFi", {{{460, "pyromane"}, {471, "helix"}}}},
+};
 
 // Swap Force's halves: bottoms 1000 + n, tops 2000 + n.
 constexpr uint16_t kSwapBottoms = 1000;
@@ -334,6 +371,36 @@ int ReadVillains(const std::filesystem::path& archive_path) {
   return count;
 }
 
+// Reads the Soul Gems of all levels into g_art, the frame with the first one.
+void ReadSoulGems(std::filesystem::path rom) {
+  const auto start = Clock::now();
+  bool framed = false;
+  int gems = 0;
+  for (const SoulGemLevel& level : kSoulGemLevels) {
+    ReadScenePictures(
+        rom / kLevelDir / (std::string(level.archive) + ".bld"),
+        [&](const std::string& path) -> std::string {
+          const std::string name = Lower(path);
+          if (name.ends_with(kSoulGemFrame)) return framed ? "" : "soulgem:frame";
+          if (!name.starts_with(kSoulGemStart) || !name.ends_with(kSoulGemEnd)) return {};
+          const std::string_view gem = std::string_view(name).substr(
+              kSoulGemStart.size(), name.size() - kSoulGemStart.size() - kSoulGemEnd.size());
+          for (const auto& [id, known] : level.gems) {
+            if (id && known == gem) return "soulgem:" + std::to_string(id);
+          }
+          return {};
+        },
+        [&](const std::string& key, std::shared_ptr<const FigureImage> image) {
+          if (key == "soulgem:frame") framed = true;
+          else ++gems;
+          std::lock_guard<std::mutex> lock(g_mutex);
+          g_art[key] = std::move(image);
+        });
+  }
+  REXLOG_INFO("Toy pictures: {} Soul Gems, frame {}, in {} ms", gems, framed ? "read" : "missing",
+              std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+}
+
 void Load(std::filesystem::path rom) {
   auto start = Clock::now();
   int cards = 0;
@@ -483,7 +550,12 @@ void InstallToyPortraits(const std::filesystem::path& rom_dir) {
   std::thread(Load, rom_dir).detach();
   skylanders::SetFigureImageProvider(
       [](uint16_t id, uint16_t variant) { return Lookup(id, variant); });
-  skylanders::SetArtImageProvider([](const std::string& key) -> std::shared_ptr<const FigureImage> {
+  skylanders::SetArtImageProvider([rom_dir](const std::string& key) -> std::shared_ptr<const FigureImage> {
+    if (key.starts_with("soulgem:")) {
+      // Only a run's shop page asks for them.
+      static std::once_flag asked;
+      std::call_once(asked, [&] { std::thread(ReadSoulGems, rom_dir).detach(); });
+    }
     if (auto hat = HatImage(key)) return hat;  // "hat:<number>", "stat:<name>" (toy_hats.cpp)
     if (key.starts_with("upgrade:")) return UpgradeImage(key);  // toy_upgrades.cpp
     if (auto pad = ControllerPictureImage(key)) return pad;    // controller_picture.cpp
