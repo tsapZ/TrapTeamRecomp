@@ -143,6 +143,8 @@ REX_HOOK_RAW(sub_82291130) {
   ctx.r3.u64 = 0;
 }
 
+void NoteSceneCamera(uint8_t* base, uint32_t camera);  // player_place_hook.cpp
+
 // The camera's frame: r3 = the tfbScriptDrivenCamera.
 REX_HOOK_RAW(sub_8230F3D8) {
   const uint32_t camera = ctx.r3.u32;
@@ -153,6 +155,7 @@ REX_HOOK_RAW(sub_8230F3D8) {
     REXLOG_INFO("Photo mode: the game's time goes on");
   }
   if (open && (g_active || Begin(base, camera)) && camera == g_camera) Frame(ctx, base);
+  NoteSceneCamera(base, camera);
 }
 
 // The sprites to draw.

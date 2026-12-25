@@ -55,10 +55,8 @@ std::string_view FigureName(uint8_t* base, uint32_t object) {
 
 }  // namespace
 
-extern "C" void __imp__sub_8230F3D8(PPCContext& __restrict ctx, uint8_t* base);
-REX_HOOK_RAW(sub_8230F3D8) {
-  const uint32_t camera = ctx.r3.u32;
-  __imp__sub_8230F3D8(ctx, base);
+// From photo_mode_hook.cpp's hook on sub_8230F3D8, after it ran.
+void NoteSceneCamera(uint8_t* base, uint32_t camera) {
   if (!HeapPointer(camera) || !skylanders::PlayerPlacesWanted()) return;
   float view[16], projection[16];
   for (uint32_t i = 0; i < 16; ++i) {
