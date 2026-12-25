@@ -7,8 +7,8 @@
 //     time (r3 = where to), the game's speed (r4 = where to) and whether its logic runs (the answer). The pause menu makes it
 //     answer 0, "stopped". While the mode is open all seven get 0, 0 and "stopped".
 //   - Its camera, the tfbScriptDrivenCamera, is brought up to date once a frame by sub_8230F3D8, which makes from the scripts'
-//     camera the view matrix (_viewMatrix +0x70, once more at +0x100), the picture's angle (_fov +0x30, in degrees) and with the
-//     game's sub_823B1AF0 the projection (_projectionMatrix +0xB0, once more at +0x140 with the far plane a million away).
+//     camera the view matrix (_viewMatrix +0x70, for the sky without its place at +0x100), the picture's angle (_fov +0x30, in degrees) and with the
+//     game's sub_823B1AF0 the projection (_projectionMatrix +0xB0, for the sky at +0x140 with the far plane a million away).
 //     While the mode is open all of these are the photo camera's right after it. The engine's second axis is up; the
 //     game's scripts, the levels' places and the photo camera count that one last (x y z = the engine's third, first, second).
 //   - Its display, all sprites (health, coins, prompts, names, fades), is gathered once a frame by the sprite traversal's
@@ -110,7 +110,7 @@ void Frame(PPCContext& ctx, uint8_t* base) {
   FromPhoto(view, ours);
   for (uint32_t i = 0; i < 16; ++i) {
     StoreFloat(base, g_camera + kView + 4 * i, ours[i]);
-    StoreFloat(base, g_camera + kFarView + 4 * i, ours[i]);
+    if (i < 12) StoreFloat(base, g_camera + kFarView + 4 * i, ours[i]);
   }
   StoreFloat(base, g_camera + kPlace, pose.eye.y);
   StoreFloat(base, g_camera + kPlace + 4, pose.eye.z);
