@@ -6,20 +6,14 @@
 // Read in the recompiled code, in the hub's own scripts (the unpacked Level_Hub_2014_02 and _03) and in a memory snapshot of the
 // first hub (2026-12-24). What a run has to show is in the route tt_seller_page.txt.
 //
-// Kaos. The Academy's second and third stage (Level_Hub_2014_02, _03) have an object "Kaos" with the script NPC_Kaos.ai. It
-// looks at the finished chapters: after chapters 6 to 9 and 12 to 16 he walks about and has three lines to say, at any other
-// time he takes himself out of the level at once. So he needs no copy: his own script runs, and four of its checks get another
-// answer (kKaosChecks):
-// - the last of the chapter checks (`check value == 16`) is true, so he stays when the story has no part for him;
-// - `player.distance <= 25` is true and `player.distance > 28` is false: he stands, with his idle animation, instead of walking
-//   his round. In the second stage the level has him 3 steps from Flynn, whose button starts the next chapter: both buttons lay
-//   over each other and a press beside the two went to Kaos (seen 2026-12-25). So he stands where the third stage has him (Settle);
-// - `status.activated > 0`, "was his button pressed", is false for his script, so he never starts his lines. We look at the
-//   status ourselves (Pressed).
-// His button is the one his own script makes ("Level - Prompt - Create", range 25). Before the second stage there is no Kaos,
-// only his statue: there Auric, the shop keeper, stands in. His script is in all three stages. A second one of him comes to the
-// place where the third stage has Kaos; his button is made and asked the same way. His script takes him away while fewer than
-// two chapters are finished, a check that gets "no" for the copy only.
+// Auric, the shop keeper, whose script is in all of the Academy's stages: a second one of him, at the place where the third stage has
+// Kaos. His own script runs, with the game's button, and three of its checks get another answer (kAuricChecks):
+// - it takes him away while fewer than two chapters are finished: never, for the copy;
+// - "was his button pressed": yes only when the shop is to open, as the game's own shop menu (shop_store_hook.cpp).
+//
+// Kaos sold in stages 2 and 3 until 2026-12-25, himself, with the checks of his script answered so that he stood still and stayed
+// (commit e80826f has it). His script can't open the game's shop menu, only Auric's can. He may come back once a hidden Auric does
+// that for him.
 //
 // The parts of the game this uses:
 // - An object of a level (tfbActorInfo, vtable 820F0430): +0x08 the name (bit 0 a tag), +0x24 the place it starts at and +0x3C
@@ -55,6 +49,7 @@
 #include <rex/system/xmemory.h>
 
 #include "hooks/script_objects.h"
+#include "hooks/shop_store_hook.h"
 #include "portal_rex/run_seller.h"
 #include "portal_rex/run_shop.h"
 
@@ -116,7 +111,7 @@ enum class Answer : uint8_t {
   kYes,
   kNo,
   kStay,   // yes, and he has to be taken away again when the run is switched off
-  kPress,  // look for a press, then no
+  kPress,  // look for a press; yes when the game's own shop opens for it
 };
 struct Check {
   uint32_t compare, number;          // the op's comparison and the whole number on its right side
@@ -125,12 +120,6 @@ struct Check {
 };
 constexpr const char* kAny = "";
 
-constexpr Check kKaosChecks[] = {
-    {4, 0, {"status", "activated"}, Answer::kPress},
-    {0, 25, {"player", kAny}, Answer::kYes},
-    {4, 28, {"player", kAny}, Answer::kNo},
-    {1, 16, {"check value", nullptr}, Answer::kStay},
-};
 constexpr Check kAuricChecks[] = {
     {4, 0, {"status", "activated"}, Answer::kPress},
     {3, 2, {"Levels_Completed", nullptr}, Answer::kNo},
@@ -145,8 +134,7 @@ struct Character {
 };
 // One line per character; the first one the hub has is the seller.
 constexpr Character kCharacters[] = {
-    {"Kaos", false, {-11.70f, -5.91f, -16.20f}, 0, kKaosChecks},   // Academy stages 2 and 3
-    {"Auric", true, {-11.70f, -5.91f, -16.20f}, 0, kAuricChecks},  // stage 1
+    {"Auric", true, {-11.70f, -5.91f, -16.20f}, 0, kAuricChecks},
 };
 
 // ----------------------------------------------------------------------------------------------------------------------------
@@ -398,12 +386,12 @@ bool FindStatus(uint8_t* base, uint32_t op) {
   return found;
 }
 
-// His script asks whether his button was pressed (`op`).
-void Pressed(uint8_t* base, uint32_t op) {
-  if (!FindStatus(base, op) || Load(base, g_status.activated + 0x20) == 0) return;
+// His script asks whether his button was pressed (`op`). True when it is to go on as after a press: the game's own shop opens.
+bool Pressed(uint8_t* base, uint32_t op) {
+  if (!FindStatus(base, op) || Load(base, g_status.activated + 0x20) == 0) return false;
   if (g_open) {
     if (!skylanders::run::SellerHolds(g_player, g_visit)) Unmute(base);
-    return;
+    return false;
   }
   g_open = true;
   const uint32_t by = Load(base, g_status.activator + 0x1C);
@@ -413,13 +401,18 @@ void Pressed(uint8_t* base, uint32_t op) {
     if (!answer.open) break;
     g_player = player;
     g_visit = answer.visit;
+    if (StoreOpens(base, g_seller, player, answer.visit)) {
+      g_open = false;  // his script takes the press back itself
+      return true;
+    }
     skylanders::run::OpenShopPage(player, answer.visit);
-    return;
+    return false;
   }
   if (!by || (by != Skylander(base, 0) && by != Skylander(base, 1))) {
     REXLOG_WARN("Seller: talked to by {:08X}, which is no player's Skylander", by);
   }
   Unmute(base);
+  return false;
 }
 
 // ---- The checks of his script ----------------------------------------------------------------------------------------------
@@ -481,6 +474,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
   if (!in_hub || !REXCVAR_GET(run_seller) || !REXCVAR_GET(run_shop) || !REXCVAR_GET(run_soul_gems)) {
     if (!g_watch) return;
     Leave(ctx, base, in_hub);
+    StoreFrame(base, false);
     g_watch = false;
     skylanders::run::SellerFrame({});
     return;
@@ -503,6 +497,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
     g_moved = false;
   }
   Settle(base);
+  StoreFrame(base, true);
   // The game's own state only, no clock of the PC's: two linked copies place him in the same frame.
   skylanders::run::SellerSight sight;
   const uint32_t first = Skylander(base, 0);
@@ -544,7 +539,9 @@ REX_HOOK_RAW(sub_82285C88) {
   const uint32_t op = ctx.r3.u32;
   const Check* check = g_watch ? Find(base, op) : nullptr;
   if (!check) {
+    const uint32_t before = Load(base, kNextOp);
     __imp__sub_82285C88(ctx, base);
+    if (g_watch) StoreChecked(ctx, base, op, before);
     return;
   }
   const uint32_t self = Load(base, kRunning);
@@ -555,8 +552,9 @@ REX_HOOK_RAW(sub_82285C88) {
   const uint32_t next = Load(base, kNextOp);
   __imp__sub_82285C88(ctx, base);
   const bool yes = Load(base, kNextOp) == next;
-  if (check->answer == Answer::kPress) Pressed(base, op);  // after the game's own look, which finds the button's status
-  const bool want = check->answer == Answer::kYes || check->answer == Answer::kStay;
+  // After the game's own look, which finds the button's status.
+  const bool opens = check->answer == Answer::kPress && Pressed(base, op);
+  const bool want = opens || check->answer == Answer::kYes || check->answer == Answer::kStay;
   if (check->answer == Answer::kStay && !yes) {
     g_ours = self;
     g_ours_name = Load(base, self + kName);
