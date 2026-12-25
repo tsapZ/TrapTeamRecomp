@@ -154,6 +154,7 @@ constexpr Character kCharacters[] = {
 constexpr uint32_t kActor = 0x820F0430;      // the vtables, see the top
 constexpr uint32_t kStructure = 0x8210B5F0;
 constexpr uint32_t kValue = 0x82109360;
+constexpr uint32_t kReference = 0x82109610;  // a script reference to somebody or something in the level
 constexpr uint32_t kScriptReference = 0x821095A8;
 constexpr uint32_t kName = 0x08, kPutPlace = 0x24, kPlace = 0x3C, kState = 0x54, kActorSize = 0xA0;
 constexpr uint32_t kTurn = 0x10;  // of a place
@@ -163,11 +164,12 @@ constexpr uint32_t kNoValue = 0x822ADCC0;  // the game's own `li r3,0; blr`
 constexpr uint32_t kNextOp = 0x8284E2F4;
 constexpr uint32_t kRunning = 0x8288CAE0;
 
-// Script variables of the data that is loaded once at the start (Global.bld): at the same address in all six snapshots there
-// are, from three levels. Only used while they have the name they should have. Read only.
-constexpr std::array<uint32_t, 2> kSkylander = {0xB6FE26C8, 0xB6FE2700};  // the Skylanders on the field, target at +0x1C
-constexpr std::array<const char*, 2> kSkylanderName = {"Minion - Player 1", "Minion - Player 2"};
-constexpr uint32_t kCutscene = 0xB7019628;  // "Cutscene State", a value: 0 when none plays
+// Script variables of the data that is loaded once at the start (Global.bld). Read only.
+script::Named g_known[] = {{kReference, "Minion - Player 1"},  // the Skylanders on the field, target at +0x1C
+                           {kReference, "Minion - Player 2"},
+                           {kValue, "Cutscene State"}};  // 0 when none plays
+constexpr size_t kPlayers = 2, kScene = 2;               // of g_known
+uint32_t g_frames_to_look = 0;  // until they are looked for again (frames, no clock: two linked copies do the same)
 
 bool g_watch = false;                                 // in the hub, in a run with the shop and the seller
 std::array<uint32_t, std::size(kCharacters)> g_met{};  // the hub's objects of the table, as their updates came by
@@ -210,15 +212,13 @@ bool AtOrigin(uint8_t* base, uint32_t place) {
 
 // A player's Skylander on the field, 0 for none.
 uint32_t Skylander(uint8_t* base, size_t player) {
-  const uint32_t reference = kSkylander[player];
-  if (!Readable(base, reference, 0x20) || !NameIs(base, reference + kName, kSkylanderName[player])) return 0;
-  const uint32_t actor = Load(base, reference + 0x1C);
+  if (!g_known[player].Valid(base)) return 0;
+  const uint32_t actor = Load(base, g_known[player].at + 0x1C);
   return actor && Plays(base, actor) ? actor : 0;
 }
 
 bool InCutscene(uint8_t* base) {
-  return Readable(base, kCutscene, 0x24) && Load(base, kCutscene) == kValue &&
-         NameIs(base, kCutscene + kName, "Cutscene State") && Load(base, kCutscene + 0x20) != 0;
+  return g_known[kScene].Valid(base) && Load(base, g_known[kScene].at + 0x20) != 0;
 }
 
 // Calls into the game from a hook, on a frame below the caller's; every register and the floating-point mode are as before
@@ -407,7 +407,7 @@ void Pressed(uint8_t* base, uint32_t op) {
   }
   g_open = true;
   const uint32_t by = Load(base, g_status.activator + 0x1C);
-  for (uint32_t player = 0; player < kSkylander.size(); ++player) {
+  for (uint32_t player = 0; player < kPlayers; ++player) {
     if (!by || by != Skylander(base, player)) continue;
     const auto answer = skylanders::run::SellerTalkedTo(player);
     if (!answer.open) break;
@@ -486,6 +486,15 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
     return;
   }
   g_watch = true;
+  if (g_frames_to_look) {
+    --g_frames_to_look;
+  } else if (!g_known[0].Valid(base) || !g_known[1].Valid(base) || !g_known[kScene].Valid(base)) {
+    g_frames_to_look = 600;
+    if (script::FindNamed(base, g_known)) {
+      REXLOG_INFO("Seller: the players' Skylanders are told at {:08X} and {:08X}, cutscenes at {:08X}", g_known[0].at, g_known[1].at,
+                  g_known[kScene].at);
+    }
+  }
   g_pages.reset();
   if (g_seller && (!Plays(base, g_seller) || Load(base, g_seller + kName) != g_name)) {
     REXLOG_INFO("Seller: the game took the character away");
