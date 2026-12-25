@@ -21,6 +21,12 @@
 // joins and the third empty. The preview's question after it stays: its movie is that one's, and so is the power the save
 // gets. With nobody left to join, or the switch off, the game's texts are back.
 //
+// A gem whose Skylander the player doesn't own yet has another message (run of 2026-12-26, Tuff Luck's in Level_302): the
+// short text and the Skylander's NAME. The names are StringInfos too, one per Skylander, in the table of the toys that is
+// loaded with the game (all under the key "hold vals", so they are told apart by their text), and everything takes a name
+// from there, the health bar as well. So a gem's name is another one only while its message stands: from the macro that
+// makes it ("UI - Theatrical Report - Soul Gem - Create", soul_gem_hook.cpp) until a second after the last "... - Update".
+//
 // The objects go with the level and their memory is used again: before a pointer is written, the object's vtable, its
 // key's pointer and the text pointer must be what was seen here. Seen in memory pictures of Level_302 (2026-12-16): the
 // image object with its name, all texts named here, and who of the two scripts takes which. Guesses until a run has shown
@@ -91,11 +97,65 @@ Text g_found;                       // CU_New_SoulGem
 Text g_short;                       // CU_New_YouFoundSoulGem_PreNari
 Text g_power;                       // UI TR Soul Gem New Power
 std::array<Text, kToys> g_upgrade;  // <toy id>_<name>_Upgrade
+std::array<Text, kToys> g_toy;      // the Skylander's name in the table of the toys
+std::chrono::steady_clock::time_point g_message{};  // the message's last sign of life, 0: no message
+
+const std::array<std::string, kToys>& Gems() {
+  static const std::array<std::string, kToys> gems = [] {
+    std::array<std::string, kToys> out;
+    for (int i = 0; i < kToys; ++i) out[size_t(i)] = skylanders::SkylanderWithId(uint16_t(kFirstToy + i));
+    return out;
+  }();
+  return gems;
+}
+
+// `name` (UTF-8, as the catalog has it) in UTF-16; empty when a letter needs more than two bytes there.
+std::u16string Wide(std::string_view name) {
+  std::u16string out;
+  for (size_t i = 0; i < name.size(); ++i) {
+    const uint8_t c = uint8_t(name[i]);
+    if (c < 0x80) {
+      out.push_back(char16_t(c));
+    } else if ((c & 0xE0) == 0xC0 && i + 1 < name.size()) {
+      out.push_back(char16_t(((c & 0x1F) << 6) | (uint8_t(name[++i]) & 0x3F)));
+    } else {
+      return {};
+    }
+  }
+  return out;
+}
+
+// Which of the 36 the text at `text` names, -1: none. (The catalog has "Deja Vu", the game writes it with the accents.)
+int GemOfText(const uint8_t* base, uint32_t text) {
+  static const std::array<std::u16string, kToys> names = [] {
+    std::array<std::u16string, kToys> out;
+    for (size_t i = 0; i < out.size(); ++i) out[i] = Wide(Gems()[i]);
+    return out;
+  }();
+  for (size_t i = 0; i < names.size(); ++i) {
+    size_t at = 0;
+    const auto letter = [&] {
+      const uint32_t c = uint32_t(base[text + 2 * at] << 8) | base[text + 2 * at + 1];
+      return char16_t(c == 0xE9 ? 'e' : c == 0xE0 ? 'a' : c);
+    };
+    while (at < names[i].size() && letter() == names[i][at]) ++at;
+    if (at && at == names[i].size() && letter() == 0) return int(i);
+  }
+  return -1;
+}
 
 // The level's text object has got its text.
 void TextGiven(const uint8_t* base, uint32_t object) {
   if (!GuestPointer(object)) return;
   const std::string_view key = NameAt(base, object + kStringKey);
+  if (key == "hold vals") {
+    const uint32_t given = Word(base, object + kStringText);
+    const int gem = GuestPointer(given) ? GemOfText(base, given) : -1;
+    if (gem < 0) return;
+    std::lock_guard lock(g_mutex);
+    g_toy[size_t(gem)] = {object, Word(base, object + kStringKey), given, 0};
+    return;
+  }
   if (key.size() < 12) return;
   Text* text = nullptr;
   if (key == "CU_New_SoulGem") {
@@ -134,40 +194,45 @@ bool PutText(uint8_t* base, Text& text, uint32_t wanted) {
 }
 
 // The names of who joins, one place per toy, in the game's memory (UTF-16, the high byte first); after them the empty line.
+// The Skylanders' names of the other message have their own places behind those: they stay as they were when it came up.
 constexpr uint32_t kNameBytes = 128;
 uint32_t g_names = 0;
-std::array<std::string, kToys + 1> g_written;
+constexpr size_t kEmptyLine = kToys, kToyNames = kToys + 1;
+std::array<std::string, kToys * 2 + 1> g_written;
 
-// The guest address of `name` in place `place`, 0 when it can't be shown there (the catalog's names are plain ASCII).
+// The guest address of `name` in place `place`, 0 when it can't be shown there.
 uint32_t NameText(uint8_t* base, size_t place, const std::string& name) {
-  if (name.empty() || name.size() * 2 + 2 > kNameBytes) return 0;
-  for (const char c : name) {
-    if (uint8_t(c) >= 0x80) return 0;
-  }
+  const std::u16string wide = Wide(name);
+  if (wide.empty() || wide.size() * 2 + 2 > kNameBytes) return 0;
   if (!g_names) g_names = rex::system::kernel_state()->memory()->SystemHeapAlloc(kNameBytes * uint32_t(g_written.size()));
   if (!g_names) return 0;
   const uint32_t at = g_names + uint32_t(place) * kNameBytes;
   if (g_written[place] != name) {
-    for (size_t i = 0; i <= name.size(); ++i) {
-      base[at + 2 * i] = 0;
-      base[at + 2 * i + 1] = i < name.size() ? uint8_t(name[i]) : 0;
+    for (size_t i = 0; i <= wide.size(); ++i) {
+      const char16_t letter = i < wide.size() ? wide[i] : char16_t(0);
+      base[at + 2 * i] = uint8_t(letter >> 8);
+      base[at + 2 * i + 1] = uint8_t(letter);
     }
     g_written[place] = name;
   }
   return at;
 }
 
+// As NameText; one of Trap Team's own has the text the game has for them. (g_mutex is held.)
+uint32_t JoinerText(uint8_t* base, size_t place, const std::string& name) {
+  const auto& gems = Gems();
+  const size_t own = size_t(std::find(gems.begin(), gems.end(), name) - gems.begin());
+  if (!name.empty() && own < gems.size() && Still(base, g_toy[own])) return g_toy[own].was;
+  return NameText(base, place, name);
+}
+
 // The message's texts for the switch as it is now.
 void Texts(uint8_t* base, bool random) {
-  static const std::array<std::string, kToys> gems = [] {
-    std::array<std::string, kToys> out;
-    for (int i = 0; i < kToys; ++i) out[size_t(i)] = skylanders::SkylanderWithId(uint16_t(kFirstToy + i));
-    return out;
-  }();
+  const std::array<std::string, kToys>& gems = Gems();
   std::lock_guard lock(g_mutex);
   bool any = false;
   for (size_t i = 0; i < gems.size(); ++i) {
-    const uint32_t name = random ? NameText(base, i, skylanders::GemJoiner(gems[i])) : 0;
+    const uint32_t name = random ? JoinerText(base, i, skylanders::GemJoiner(gems[i])) : 0;
     PutText(base, g_upgrade[i], name);
     any = any || g_upgrade[i].ours;
   }
@@ -175,12 +240,40 @@ void Texts(uint8_t* base, bool random) {
   if (PutText(base, g_found, found)) {
     REXLOG_INFO("Soul Gem mark: the pickup's message {}", found ? "names who joins" : "is the game's again");
   }
-  PutText(base, g_power, any ? NameText(base, kToys, " ") : 0);
+  PutText(base, g_power, any ? NameText(base, kEmptyLine, " ") : 0);
+}
+
+// The Skylanders' names back once the message is gone.
+void NamesBack(uint8_t* base) {
+  std::lock_guard lock(g_mutex);
+  if (g_message == std::chrono::steady_clock::time_point{} ||
+      std::chrono::steady_clock::now() - g_message < std::chrono::seconds(1)) {
+    return;
+  }
+  g_message = {};
+  for (Text& name : g_toy) PutText(base, name, 0);
+  REXLOG_INFO("Soul Gem mark: the message is gone, the Skylanders have their names again");
 }
 
 }  // namespace
 
 namespace trapteamrecomp {
+
+void GemMessage(uint8_t* base, bool comes_up) {
+  if (!skylanders::run::GemsAreRandom()) return;
+  std::lock_guard lock(g_mutex);
+  if (comes_up) {
+    int named = 0;
+    for (size_t i = 0; i < g_toy.size(); ++i) {
+      const std::string joins = skylanders::GemJoiner(Gems()[i]);
+      if (const uint32_t name = JoinerText(base, kToyNames + i, joins)) named += PutText(base, g_toy[i], name);
+    }
+    REXLOG_INFO("Soul Gem mark: the message comes up, {} names are who joins", named);
+  } else if (g_message == std::chrono::steady_clock::time_point{}) {
+    return;
+  }
+  g_message = std::chrono::steady_clock::now();
+}
 
 void InstallGemMark(const skylanders::GameFonts& fonts) {
   constexpr std::array<uint8_t, 3> kWhite = {255, 255, 255}, kBlack = {0, 0, 0};
@@ -191,6 +284,7 @@ void InstallGemMark(const skylanders::GameFonts& fonts) {
     std::vector<uint8_t> mark = skylanders::portal::ShapePicture(page.alpha, page.width, glyph.x, glyph.y, glyph.width,
                                                                  glyph.height, int(kSide), 0.8f, kWhite, kBlack);
     skylanders::portal::CutOut(mark, kWhite);
+    skylanders::portal::Edged(mark, int(kSide), 5, {58, 16, 110});  // the gem's dark violet; the message's disc is white
     skylanders::SetGemQuestionMark(int(kSide), int(kSide), std::move(mark));
     return;
   }
@@ -203,6 +297,7 @@ void GemMarkFrame(uint8_t* base) {
   static Clock::time_point next{};
   const bool random = skylanders::run::GemsAreRandom();
   skylanders::GemMarkFrame(base);
+  NamesBack(base);
   const Clock::time_point now = Clock::now();
   if (random == last && (!random || now < next)) return;
   Texts(base, random);
