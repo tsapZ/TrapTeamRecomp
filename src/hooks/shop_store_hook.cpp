@@ -74,6 +74,7 @@ constexpr uint32_t kSkip = 0x1A;                                // of an op: how
 constexpr uint32_t kUseOp = 0x8210B158, kLoopOp = 0x8210A240, kCheckOp = 0x8210B9D8, kParameterOp = 0x8210B0E0, kLocalOp = 0x821098A0;  // vtables
 constexpr uint32_t kOpName = 0x1C, kOpSlot = 0x28;              // of a parameter's and a local variable's op
 constexpr uint32_t kName = 0x08, kNumber = 0x20, kTarget = 0x1C;  // of a variable
+constexpr uint32_t kFromParameters = 20;                        // from the save macro's first parameter to its last check, in ops
 constexpr uint32_t kReference = 0x821095A8;                       // a variable that stands for another thing
 constexpr uint32_t kText = 0x82107D38, kTextSize = 0x28, kTextChars = 0x18;     // a text object, its characters in UTF-16
 constexpr uint32_t kTexture = 0x8214D008, kTextureSize = 0x30, kTextureData = 0x48;
@@ -449,6 +450,8 @@ void StoreFrame(uint8_t* base, bool hub) {
   if (g_offers.empty() && now - g_since > std::chrono::seconds(20)) Close(base, "it did not open");
 }
 
+uint32_t StoreVisitor() { return g_step == Step::kClosed ? 0 : 1u << g_player; }
+
 bool StoreUses(uint8_t* base, uint32_t op) {
   if (g_step == Step::kClosed) return false;
   if (g_step == Step::kOpen) {
@@ -499,7 +502,8 @@ void StoreChecked(PPCContext& ctx, uint8_t* base, uint32_t op, uint32_t before) 
   const Ops ops = Running(base);
   if (!before || OpAt(base, ops, before - 1) != op) return;
   const uint32_t yes = before;
-  const uint32_t about = Meant(base, ParameterNamed(ctx, base, ops, 0, 12, "save param"));
+  // The macro's own parameters stand right before: all macros of a level share one long list.
+  const uint32_t about = Meant(base, ParameterNamed(ctx, base, ops, before > kFromParameters ? before - kFromParameters : 0, before, "save param"));
   if (!about || !NameIs(base, about + kName, "pp_Money")) return;
   if (asks == Asks::kSet) {
     if (Load(base, kPosition) != yes) return;  // it is to be written

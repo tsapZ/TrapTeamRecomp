@@ -506,7 +506,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
   sight.calm = idle && first && !sight.cutscene;
   sight.there = g_seller != 0;
   sight.may_open = idle && !sight.cutscene;  // the button's own loop lets no press through in a talk or a menu
-  sight.players = (first ? 1u : 0u) | (Skylander(base, 1) ? 2u : 0u);
+  sight.players = (first ? 1u : 0u) | (Skylander(base, 1) ? 2u : 0u) | StoreVisitor();
   LogWait(sight, idle, first != 0);
   if (skylanders::run::SellerFrame(sight).make && sight.calm) PlaceSeller(ctx, base);
 }

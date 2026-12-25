@@ -15,6 +15,9 @@ bool StoreOpens(uint8_t* base, uint32_t actor, uint32_t player, uint32_t visit);
 // Every frame in the hub; outside of it (`hub` false) the shop is over.
 void StoreFrame(uint8_t* base, bool hub);
 
+// The player in the shop as a bit, 0 for none. The game hides their Skylander while its menu is up.
+uint32_t StoreVisitor();
+
 // The scripts' use of a macro (sub_82268AF8, soul_gem_hook.cpp): true when it is left out.
 bool StoreUses(uint8_t* base, uint32_t op);
 
