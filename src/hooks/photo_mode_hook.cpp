@@ -11,9 +11,8 @@
 //     game's sub_823B1AF0 the projection (_projectionMatrix +0xB0, for the sky at +0x140 with the far plane a million away).
 //     While the mode is open all of these are the photo camera's right after it. The engine's second axis is up; the
 //     game's scripts, the levels' places and the photo camera count that one last (x y z = the engine's third, first, second).
-//   - Its display, all sprites (health, coins, prompts, names, fades), is gathered once a frame by the sprite traversal's
-//     sub_8231DA48, one after the other by
-//     sub_8231B178. While the mode is open none goes in.
+//   - Its display, all sprites (health, coins, prompts, names, fades): the list at +60 of [0x8284E968], drawn every frame by
+//     sub_822E9C88 with one call of sub_822E9110 for each. While the mode is open none is drawn.
 
 #include "hooks/photo_mode_hook.h"
 
@@ -31,8 +30,7 @@
 
 extern "C" void __imp__sub_82291130(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_8230F3D8(PPCContext& __restrict ctx, uint8_t* base);
-extern "C" void __imp__sub_8231DA48(PPCContext& __restrict ctx, uint8_t* base);
-extern "C" void __imp__sub_8231B178(PPCContext& __restrict ctx, uint8_t* base);
+extern "C" void __imp__sub_822E9110(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_823B1AF0(PPCContext& __restrict ctx, uint8_t* base);
 
 namespace {
@@ -161,17 +159,11 @@ REX_HOOK_RAW(sub_8230F3D8) {
   NoteSceneCamera(base, camera);
 }
 
-// The sprites to draw: the step runs, as it also clears what the last frame gathered, but no sprite goes in.
-thread_local bool t_gathers = false;
-REX_HOOK_RAW(sub_8231DA48) {
-  t_gathers = true;
-  __imp__sub_8231DA48(ctx, base);
-  t_gathers = false;
-}
-REX_HOOK_RAW(sub_8231B178) {
-  if (t_gathers && g_active) {
+// One sprite of the display.
+REX_HOOK_RAW(sub_822E9110) {
+  if (g_active) {
     if (!g_left_out.exchange(true)) REXLOG_INFO("Photo mode: the display is left out");
     return;
   }
-  __imp__sub_8231B178(ctx, base);
+  __imp__sub_822E9110(ctx, base);
 }
