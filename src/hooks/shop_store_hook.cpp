@@ -251,7 +251,16 @@ Picture Framed(const skylanders::alchemy::RgbaImage& own, const skylanders::alch
       }
     }
   }
-  return skylanders::alchemy::EncodeXenosDxt5(out, true);
+  // Blocks of 4 pixels: the picture's 341 are filled up to 344 with its last row and column.
+  constexpr int full = (size + 3) & ~3;
+  skylanders::alchemy::RgbaImage padded{full, full, std::vector<uint8_t>(size_t(full) * full * 4)};
+  for (int y = 0; y < full; ++y) {
+    for (int x = 0; x < full; ++x) {
+      const size_t from = (size_t(std::min(y, size - 1)) * size + std::min(x, size - 1)) * 4;
+      std::memcpy(&padded.pixels[(size_t(y) * full + x) * 4], &out.pixels[from], 4);
+    }
+  }
+  return skylanders::alchemy::EncodeXenosDxt5(padded, true);
 }
 
 // The members of an item (a script structure: its list at +0x18), 0 for one it doesn't have.
