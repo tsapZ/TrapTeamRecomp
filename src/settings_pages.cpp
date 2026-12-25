@@ -1,3 +1,4 @@
+#include "portal_rex/photo_mode.h"
 #include "portal_rex/movie_skip.h"
 #include "settings_pages.h"
 
@@ -413,6 +414,8 @@ SettingsPage GamePage() {
   page.settings.push_back(skylanders::DiscordPresenceSetting());
   // Spiel beenden / neu starten: a controller alone can't press Alt+F4.
   skylanders::AddQuitSettings(page);
+  // F1 opens it too; src/hooks/photo_mode_hook.cpp.
+  page.settings.push_back(skylanders::PhotoModeSetting());
   return page;
 }
 
