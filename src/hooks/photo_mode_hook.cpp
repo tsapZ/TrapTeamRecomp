@@ -12,7 +12,8 @@
 //     While the mode is open all of these are the photo camera's right after it. The engine's second axis is up; the
 //     game's scripts, the levels' places and the photo camera count that one last (x y z = the engine's third, first, second).
 //   - Its display, all sprites (health, coins, prompts, names, fades), is gathered once a frame by the sprite traversal's
-//     sub_8231DA48. While the mode is open it gathers nothing.
+//     sub_8231DA48, one after the other by
+//     sub_8231B178. While the mode is open none goes in.
 
 #include "hooks/photo_mode_hook.h"
 
@@ -31,6 +32,7 @@
 extern "C" void __imp__sub_82291130(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_8230F3D8(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_8231DA48(PPCContext& __restrict ctx, uint8_t* base);
+extern "C" void __imp__sub_8231B178(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_823B1AF0(PPCContext& __restrict ctx, uint8_t* base);
 
 namespace {
@@ -49,6 +51,7 @@ void StoreFloat(uint8_t* base, uint32_t address, float v) { rex::memory::store_a
 std::atomic<bool> g_runs{false};
 // The mode is on: time stopped, display away, the camera ours.
 std::atomic<bool> g_active{false};
+std::atomic<bool> g_left_out{false};  // logged once
 
 // The camera's thread only.
 uint32_t g_camera = 0;
@@ -158,7 +161,17 @@ REX_HOOK_RAW(sub_8230F3D8) {
   NoteSceneCamera(base, camera);
 }
 
-// The sprites to draw.
+// The sprites to draw: the step runs, as it also clears what the last frame gathered, but no sprite goes in.
+thread_local bool t_gathers = false;
 REX_HOOK_RAW(sub_8231DA48) {
-  if (!g_active) __imp__sub_8231DA48(ctx, base);
+  t_gathers = true;
+  __imp__sub_8231DA48(ctx, base);
+  t_gathers = false;
+}
+REX_HOOK_RAW(sub_8231B178) {
+  if (t_gathers && g_active) {
+    if (!g_left_out.exchange(true)) REXLOG_INFO("Photo mode: the display is left out");
+    return;
+  }
+  __imp__sub_8231B178(ctx, base);
 }
