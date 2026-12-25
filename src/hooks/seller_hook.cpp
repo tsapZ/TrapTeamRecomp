@@ -11,8 +11,9 @@
 // time he takes himself out of the level at once. So he needs no copy: his own script runs, and four of its checks get another
 // answer (kKaosChecks):
 // - the last of the chapter checks (`check value == 16`) is true, so he stays when the story has no part for him;
-// - `player.distance <= 25` is true and `player.distance > 28` is false: he stands where the level has him, with his idle
-//   animation, instead of walking his round;
+// - `player.distance <= 25` is true and `player.distance > 28` is false: he stands, with his idle animation, instead of walking
+//   his round. In the second stage the level has him 3 steps from Flynn, whose button starts the next chapter: both buttons lay
+//   over each other and a press beside the two went to Kaos (seen 2026-12-25). So he stands where the third stage has him (Settle);
 // - `status.activated > 0`, "was his button pressed", is false for his script, so he never starts his lines. We look at the
 //   status ourselves (Pressed).
 // His button is the one his own script makes ("Level - Prompt - Create", range 25). Before the second stage there is no Kaos,
@@ -71,7 +72,7 @@ namespace {
 
 // Whether a page of the game's memory is there, from the SDK's own table (as where_hook.cpp asks). Not script::Readable: that asks
 // Windows, which counts through all the like pages behind the address, 0.2 to 4 ms for one question in a heap of 64 to 448 MB
-// (measured 2026-12-25); with about ten questions per frame the hub ran at 30 instead of 36 FPS.
+// (measured 2026-12-25); with him the hub ran at 30 instead of 36 FPS.
 bool PageThere(uint32_t address) {
   auto* memory = rex::system::kernel_state() ? rex::system::kernel_memory() : nullptr;
   auto* heap = memory ? memory->LookupHeap(address) : nullptr;
@@ -137,15 +138,15 @@ constexpr Check kAuricChecks[] = {
 
 struct Character {
   const char* name;                // the hub's object
-  bool copy;                       // a second one of him at `place`, else he himself where the level has him
+  bool copy;                       // a second one of him at `place`, else he himself is put there
   std::array<float, 3> place;
   float turn;
   std::span<const Check> checks;   // of his script
 };
 // One line per character; the first one the hub has is the seller.
 constexpr Character kCharacters[] = {
-    {"Kaos", false, {}, 0, kKaosChecks},                          // Academy stages 2 and 3
-    {"Auric", true, {-11.70f, -5.91f, -16.20f}, 0, kAuricChecks},  // stage 1, near Flynn
+    {"Kaos", false, {-11.70f, -5.91f, -16.20f}, 0, kKaosChecks},   // Academy stages 2 and 3
+    {"Auric", true, {-11.70f, -5.91f, -16.20f}, 0, kAuricChecks},  // stage 1
 };
 
 // ----------------------------------------------------------------------------------------------------------------------------
@@ -176,6 +177,8 @@ uint32_t g_seller = 0;                                // the one who sells
 uint32_t g_name = 0;                                  // his name's address, to tell him from another object in the same memory
 size_t g_character = 0;                               // his line in the table
 uint32_t g_ours = 0, g_ours_name = 0;                 // who is there only because of us: a copy, or Kaos when he stays
+std::array<uint32_t, 12> g_home{};                    // both places of one who was moved, for Leave
+bool g_moved = false;                                 // g_home is his
 std::string g_level;                                  // the hub's stage all this is about
 bool g_open = false;                                  // a player has the shop: the press is not taken back yet
 uint32_t g_player = 0, g_visit = 0;                   // who, for g_open
@@ -257,6 +260,21 @@ uint32_t Copy(PPCContext& ctx, uint8_t* base, uint32_t model, const Character& c
   return made;
 }
 
+// Keeps one who is no copy at his line's place, in every frame, as his script may set it again. Only the numbers of his two
+// places are written, as Copy does with the turn. Not seen in the game yet whether his button comes along (2026-12-25).
+void Settle(uint8_t* base) {
+  const Character& character = kCharacters[g_character];
+  if (!g_seller || character.copy) return;
+  if (!g_moved) {
+    for (uint32_t k = 0; k < g_home.size(); ++k) g_home[k] = Load(base, g_seller + kPutPlace + 4 * k);
+    g_moved = true;
+  }
+  for (const uint32_t which : {kPutPlace, kPlace}) {
+    for (uint32_t k = 0; k < 3; ++k) StoreFloat(base, g_seller + which + 4 * k, character.place[k]);
+    StoreFloat(base, g_seller + which + kTurn, character.turn);
+  }
+}
+
 // The first character of the table that this hub has.
 void PlaceSeller(PPCContext& ctx, uint8_t* base) {
   for (size_t k = 0; k < std::size(kCharacters); ++k) {
@@ -274,6 +292,8 @@ void PlaceSeller(PPCContext& ctx, uint8_t* base) {
     g_character = k;
     if (character.copy) g_ours = seller, g_ours_name = g_name;
     g_status = {};
+    g_moved = false;
+    Settle(base);
     REXLOG_INFO("Seller: placed at {:.2f} {:.2f} {:.2f} ({}{})", rex::memory::load_and_swap<float>(base + seller + kPlace),
                 rex::memory::load_and_swap<float>(base + seller + kPlace + 4),
                 rex::memory::load_and_swap<float>(base + seller + kPlace + 8), character.name,
@@ -312,6 +332,10 @@ void LogWait(const skylanders::run::SellerSight& sight, bool idle, bool skylande
 // back to his round at his script's next check.
 void Leave(PPCContext& ctx, uint8_t* base, bool in_hub) {
   Unmute(base);
+  if (in_hub && g_moved && g_seller && Plays(base, g_seller) && Load(base, g_seller + kName) == g_name) {
+    for (uint32_t k = 0; k < g_home.size(); ++k) Store(base, g_seller + kPutPlace + 4 * k, g_home[k]);
+  }
+  g_moved = false;
   if (in_hub && g_ours && Plays(base, g_ours) && Load(base, g_ours + kName) == g_ours_name) {
     GuestCall call(ctx);
     ctx.r3.u64 = g_ours;
@@ -467,7 +491,9 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
     REXLOG_INFO("Seller: the game took the character away");
     Unmute(base);
     g_seller = 0;
+    g_moved = false;
   }
+  Settle(base);
   // The game's own state only, no clock of the PC's: two linked copies place him in the same frame.
   skylanders::run::SellerSight sight;
   const uint32_t first = Skylander(base, 0);
