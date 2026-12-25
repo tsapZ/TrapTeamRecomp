@@ -50,6 +50,8 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/memory/utils.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/xmemory.h>
 
 #include "hooks/script_objects.h"
 #include "portal_rex/run_seller.h"
@@ -67,15 +69,25 @@ extern "C" void sub_8226ED70(PPCContext& __restrict ctx, uint8_t* base);  // set
 namespace trapteamrecomp {
 namespace {
 
-// Whether memory can be read is a system call of the PC's, and a slow one, and the hub has hundreds of objects and checks. So every
-// page is asked for once per frame (SellerFrame forgets them, the game may give memory back).
+// Whether a page of the game's memory is there, from the SDK's own table (as where_hook.cpp asks). Not script::Readable: that asks
+// Windows, which counts through all the like pages behind the address, 0.2 to 4 ms for one question in a heap of 64 to 448 MB
+// (measured 2026-12-25); with about ten questions per frame the hub ran at 30 instead of 36 FPS.
+bool PageThere(uint32_t address) {
+  auto* memory = rex::system::kernel_state() ? rex::system::kernel_memory() : nullptr;
+  auto* heap = memory ? memory->LookupHeap(address) : nullptr;
+  rex::memory::HeapAllocationInfo info{};
+  return heap && heap->QueryRegionInfo(address, &info) && (info.state & rex::memory::kMemoryAllocationCommit) &&
+         (info.protect & rex::memory::kMemoryProtectRead);
+}
+
+// Asked once per frame and page (SellerFrame forgets them, the game may give memory back).
 std::bitset<1u << 20> g_pages;  // of 4 KB
 
 const uint8_t* Readable(uint8_t* base, uint32_t address, uint32_t size) {
   if (address < 0x10000 || address > 0xFFFFFFFFu - size) return nullptr;
   for (const uint32_t at : {address, address + size - 1}) {
     if (g_pages[at >> 12]) continue;
-    if (!script::Readable(base, at, 1)) return nullptr;
+    if (!PageThere(at)) return nullptr;
     g_pages.set(at >> 12);
   }
   return base + address;
