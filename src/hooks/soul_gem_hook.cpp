@@ -37,6 +37,7 @@
 #include "dev/where.h"
 #include "hooks/gem_mark_hook.h"
 #include "hooks/script_objects.h"
+#include "hooks/shop_store_hook.h"
 
 namespace {
 
@@ -141,5 +142,6 @@ extern "C" void __imp__sub_82268AF8(PPCContext& __restrict ctx, uint8_t* base);
 
 REX_HOOK_RAW(sub_82268AF8) {
   MacroUsed(base, ctx.r3.u32);
+  if (trapteamrecomp::StoreUses(base, ctx.r3.u32)) return;  // the seller's script goes straight to the shop
   __imp__sub_82268AF8(ctx, base);
 }
