@@ -501,6 +501,12 @@ void StoreChecked(PPCContext& ctx, uint8_t* base, uint32_t op, uint32_t before) 
   if (asks != Asks::kSet && asks != Asks::kVal) return;
   const Ops ops = Running(base);
   if (!before || OpAt(base, ops, before - 1) != op) return;
+  // The menu looks at `val` too, against the price, right after it asked for the money. Only the save macro has its look at `set`
+  // three ops before.
+  if (asks == Asks::kVal) {
+    const uint32_t set = before > 4 ? OpAt(base, ops, before - 4) : 0;
+    if (!Readable(base, set, 0x24) || PathOf(base, set) != Asks::kSet) return;
+  }
   const uint32_t yes = before;
   // The macro's own parameters stand right before: all macros of a level share one long list.
   const uint32_t about = Meant(base, ParameterNamed(ctx, base, ops, before > kFromParameters ? before - kFromParameters : 0, before, "save param"));
@@ -529,7 +535,9 @@ REX_HOOK_RAW(sub_8227A830) {
   const uint32_t op = ctx.r3.u32;
   const Asks asks = g_step == Step::kOpen ? PathOf(base, op) : Asks::kOther;
   if (asks == Asks::kItem) {
-    if (const uint32_t item = LocalMeant(base, op)) g_chosen = item;
+    // A card of the menu; the item it was made of is what the question gets along (`additional data to add to confirm page`).
+    const uint32_t card = LocalMeant(base, op), extra = card ? Member(base, card, "confirm prompt extra") : 0;
+    if (const uint32_t item = extra ? Meant(base, Load(base, extra + kTarget)) : 0) g_chosen = item;
   }
   if (asks != Asks::kHasCheck) return __imp__sub_8227A830(ctx, base);
   const uint32_t item = LocalMeant(base, op), before = Load(base, kPosition);
