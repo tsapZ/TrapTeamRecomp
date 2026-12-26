@@ -300,7 +300,11 @@ void NamesBack(uint8_t* base) {
 namespace trapteamrecomp {
 
 void GemMessage(uint8_t* base, bool comes_up) {
-  if (!skylanders::run::GemsAreRandom()) return;
+  if (!skylanders::run::GemsAreRandom()) {
+    // The gem's own Skylander: the message names them, the menu's line would only cover its heading.
+    if (comes_up) skylanders::GemBoxNames(skylanders::kGemBoxAnyone);
+    return;
+  }
   std::lock_guard lock(g_mutex);
   if (comes_up) {
     int named = 0, seen = 0, there = 0, joining = 0;
@@ -316,6 +320,7 @@ void GemMessage(uint8_t* base, bool comes_up) {
     }
     REXLOG_INFO("Soul Gem mark: the message comes up, {} names are who joins ({} seen, {} there, {} gems with somebody)", named, seen,
                 there, joining);
+    if (joining && named == joining) skylanders::GemBoxNames(skylanders::kGemBoxAnyone);
   } else if (g_message == std::chrono::steady_clock::time_point{}) {
     return;
   }
