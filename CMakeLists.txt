@@ -78,6 +78,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/hooks/multiplier_cheats_hook.cpp
     src/hooks/nightmare_hook.cpp
     src/hooks/physics_rest_hook.cpp
+    src/hooks/photo_marks_hook.cpp
     src/hooks/photo_mode_hook.cpp
     src/hooks/photo_walls_hook.cpp
     src/hooks/post_effects_hook.cpp
