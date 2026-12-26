@@ -173,6 +173,8 @@ void TextGiven(const uint8_t* base, uint32_t object) {
   *text = {object, Word(base, object + kStringKey), Word(base, object + kStringText), 0};
 }
 
+constexpr uint32_t kNameBytes = 128;  // a name's place in the game's memory
+
 // Whether the object still is what was seen; forgets it when it isn't.
 bool Still(uint8_t* base, Text& text) {
   if (!text.object) return false;
@@ -185,6 +187,23 @@ bool Still(uint8_t* base, Text& text) {
   return false;
 }
 
+// The same for a Skylander's own name in the table that is loaded with the game: when its key or text lies elsewhere since, it is
+// still the one as long as it says that Skylander's name.
+bool StillToy(uint8_t* base, size_t toy) {
+  Text& text = g_toy[toy];
+  const uint32_t at = text.object;
+  if (!at) return false;
+  const uint8_t* object = trapteamrecomp::script::Readable(base, at, kStringText + 4);
+  if (object && Word(object, 0) == kStringInfo && Word(object, kStringText) != text.ours) {
+    const uint32_t says = Word(object, kStringText);
+    if (GuestPointer(says) && trapteamrecomp::script::Readable(base, says, kNameBytes) && GemOfText(base, says) == int(toy)) {
+      text = {at, Word(object, kStringKey), says, 0};
+      return true;
+    }
+  }
+  return Still(base, text);
+}
+
 // Gives the object `wanted` as its text (0: the game's own back). True when that changed something.
 bool PutText(uint8_t* base, Text& text, uint32_t wanted) {
   if (!Still(base, text) || text.ours == wanted) return false;
@@ -195,7 +214,6 @@ bool PutText(uint8_t* base, Text& text, uint32_t wanted) {
 
 // The names of who joins, one place per toy, in the game's memory (UTF-16, the high byte first); after them the empty line.
 // The Skylanders' names of the other message have their own places behind those: they stay as they were when it came up.
-constexpr uint32_t kNameBytes = 128;
 uint32_t g_names = 0;
 constexpr size_t kEmptyLine = kToys, kToyNames = kToys + 1;
 std::array<std::string, kToys * 2 + 1> g_written;
@@ -222,7 +240,7 @@ uint32_t NameText(uint8_t* base, size_t place, const std::string& name) {
 uint32_t JoinerText(uint8_t* base, size_t place, const std::string& name) {
   const auto& gems = Gems();
   const size_t own = size_t(std::find(gems.begin(), gems.end(), name) - gems.begin());
-  if (!name.empty() && own < gems.size() && Still(base, g_toy[own])) return g_toy[own].was;
+  if (!name.empty() && own < gems.size() && StillToy(base, own)) return g_toy[own].was;
   return NameText(base, place, name);
 }
 
@@ -263,12 +281,16 @@ void GemMessage(uint8_t* base, bool comes_up) {
   if (!skylanders::run::GemsAreRandom()) return;
   std::lock_guard lock(g_mutex);
   if (comes_up) {
-    int named = 0;
+    int named = 0, seen = 0, there = 0, joining = 0;
     for (size_t i = 0; i < g_toy.size(); ++i) {
+      seen += g_toy[i].object != 0;
+      there += StillToy(base, i);
       const std::string joins = skylanders::GemJoiner(Gems()[i]);
+      joining += !joins.empty();
       if (const uint32_t name = JoinerText(base, kToyNames + i, joins)) named += PutText(base, g_toy[i], name);
     }
-    REXLOG_INFO("Soul Gem mark: the message comes up, {} names are who joins", named);
+    REXLOG_INFO("Soul Gem mark: the message comes up, {} names are who joins ({} seen, {} there, {} gems with somebody)", named, seen,
+                there, joining);
   } else if (g_message == std::chrono::steady_clock::time_point{}) {
     return;
   }
