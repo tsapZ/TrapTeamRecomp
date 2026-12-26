@@ -7,7 +7,8 @@
 // string's address + 1 ("player state macro" at 0xB7842BF2 is referenced as 0xB7842BF3). A value
 // is another script object, which carries its (base's) name at +8 as well. The script heap is in
 // the physical memory view 0xA0000000-0xBFFFFFFF; variables of a screen live only while it runs,
-// so they are found by a scan for the vtable and the name. Everything here only reads.
+// so they are found by a scan for the vtable and the name. A list of the script's (a ScriptSet: vtable 0x82109B48,
+// +8 the name, +0x18 its items) is found the same way. Everything here only reads.
 
 #include <algorithm>
 #include <cstdint>
@@ -23,6 +24,7 @@
 namespace trapteamrecomp::script {
 
 constexpr uint32_t kScriptReferenceVtable = 0x821095A8;
+constexpr uint32_t kScriptSetVtable = 0x82109B48;
 constexpr uint32_t kNameOffset = 0x08;
 constexpr uint32_t kValueOffset = 0x1C;
 constexpr uint32_t kVariableSize = kValueOffset + 4;
@@ -66,9 +68,10 @@ inline std::string ObjectName(rex::memory::Memory* memory, uint32_t object) {
   return ReadName(memory, ReadU32(memory, object + kNameOffset));
 }
 
-inline bool IsVariable(rex::memory::Memory* memory, uint32_t object, std::string_view name) {
-  return object && ReadableBytes(memory, object) >= kVariableSize &&
-         ReadU32(memory, object) == kScriptReferenceVtable && ObjectName(memory, object) == name;
+inline bool IsVariable(rex::memory::Memory* memory, uint32_t object, std::string_view name,
+                       uint32_t vtable = kScriptReferenceVtable) {
+  return object && ReadableBytes(memory, object) >= kVariableSize && ReadU32(memory, object) == vtable &&
+         ObjectName(memory, object) == name;
 }
 
 // What the variable at `variable` holds (a script object), 0 if nothing.
@@ -83,8 +86,10 @@ inline std::string ValueName(rex::memory::Memory* memory, uint32_t variable) {
 
 // Scans the physical heap for the first variable of each name (0 where there is none). Some 250 MB
 // are committed in a level, with about 9,000 variables in them; stops early once every name is found.
+// `vtable`: the class looked for, a variable's or a set's.
 inline std::vector<uint32_t> FindVariables(rex::memory::Memory* memory,
-                                           const std::vector<std::string_view>& names) {
+                                           const std::vector<std::string_view>& names,
+                                           uint32_t vtable = kScriptReferenceVtable) {
   std::vector<uint32_t> found(names.size(), 0);
   size_t missing = names.size();
   // ObjectName for an object in the region being scanned. Asking the heap what is readable takes its
@@ -106,7 +111,7 @@ inline std::vector<uint32_t> FindVariables(rex::memory::Memory* memory,
         static_cast<const char*>(std::memchr(text, 0, size_t(std::min(readable_end - name, kMaxName))));
     return end ? std::string_view(text, size_t(end - text)) : std::string_view();
   };
-  const uint32_t needle = rex::byte_swap(kScriptReferenceVtable);  // as it is in guest memory
+  const uint32_t needle = rex::byte_swap(vtable);  // as it is in guest memory
   uint64_t address = kScanStart;
   while (address < kScanEnd && missing) {
     rex::memory::BaseHeap* heap = memory->LookupHeap(uint32_t(address));

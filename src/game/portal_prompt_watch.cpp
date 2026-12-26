@@ -77,11 +77,14 @@
 // fall the variable stayed empty (measured 2026-12-23, and no player's report has a value either). What says
 // it is "cur mode", the script's mode: "world" in play, "object idle - defeated" from the fall on, all the time
 // the screen asks to take the Skylander off. Found by comparing every script variable in a fight and on that
-// screen. It doesn't say whose Skylander it is, so with several players nothing happens (OnlySkylanderTired).
+// screen. It doesn't say whose Skylander it is; player_health.h does, about 3 s before: the script's list of the
+// players whose Skylander is falling. With one player that isn't needed (OnlySkylanderTired).
 
+#include "player_health.h"
 #include "portal_prompt_watch.h"
 #include "script_vars.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -91,8 +94,10 @@
 #include <thread>
 #include <vector>
 
+#include <rex/input/device.h>
 #include <rex/logging.h>
 
+#include "dev/where.h"
 #include "portal/figure_catalog.h"
 #include "portal/figure_info.h"
 #include "portal/trap_villain.h"
@@ -159,6 +164,85 @@ constexpr auto kRestHold = std::chrono::milliseconds(1500);
 std::thread g_thread;
 std::atomic<bool> g_stop{false};
 std::atomic<bool> g_busy{false};  // the player state variable had a state at the last poll
+
+// Which players' Skylanders fell, for the rest screen that comes about 3 s later. UI thread only.
+struct Fallen {
+  uint32_t user;
+  uint16_t toy;
+  Clock::time_point when;
+};
+std::vector<Fallen> g_fallen;
+uint32_t g_fallen_visit = 0;  // dev::LevelVisits then: in a new level everybody is well again
+// Two falls further apart than this don't share a rest screen: an older one left here is over.
+constexpr auto kSameRest = std::chrono::seconds(10);
+
+bool HasToy(uint32_t user, uint32_t toy) {
+  const std::vector<uint16_t> toys = skylanders::ToysOfPlayer(user);
+  return std::find(toys.begin(), toys.end(), toy) != toys.end();
+}
+
+// Every player with a Skylander on the software portal. UI thread only.
+std::vector<uint32_t> UsersWithSkylander() {
+  std::vector<uint32_t> users;
+  for (uint32_t user = 0; user < rex::input::kMaxGuestUsers; ++user) {
+    if (!skylanders::ToysOfPlayer(user).empty()) users.push_back(user);
+  }
+  return users;
+}
+
+// The player whose Skylander the game says fell, by the toy; the game's player number decides only between two with the
+// same toy (nothing shows yet that it is always the menu's). Nobody when no one has that toy on: a wrong mark would take
+// a Skylander out of a Nuzlocke run for good. UI thread only.
+std::optional<uint32_t> UserOfFall(const PlayerHealth& fell) {
+  std::vector<uint32_t> fits;
+  for (const uint32_t user : UsersWithSkylander()) {
+    if (HasToy(user, fell.toy)) fits.push_back(user);
+  }
+  if (fits.size() == 1) return fits.front();
+  for (const uint32_t user : fits) {
+    if (user == fell.player) return user;
+  }
+  return std::nullopt;
+}
+
+// A Skylander fell just now and still lies on the portal: with several players it is marked at once, so no quick swap
+// gets around it. One player's is marked at the rest screen, as ever.
+void NoteFall(const PlayerHealth& fell) {
+  skylanders::CallInMenuThread([fell] {
+    const uint32_t visit = skylanders::dev::LevelVisits();
+    const auto now = Clock::now();
+    std::erase_if(g_fallen, [&](const Fallen& f) { return visit != g_fallen_visit || now - f.when > kSameRest; });
+    g_fallen_visit = visit;
+    if (UsersWithSkylander().size() < 2) return;
+    const std::optional<uint32_t> user = UserOfFall(fell);
+    if (!user) {
+      REXLOG_WARN("Portal prompt: toy {} fell, but which player has it on the portal isn't clear (not marked)", fell.toy);
+      return;
+    }
+    REXLOG_INFO("Portal prompt: the one that fell is player {}'s on the portal", *user + 1);
+    g_fallen.push_back({*user, uint16_t(fell.toy), now});
+    skylanders::PlayerSkylanderTired(*user);
+  });
+}
+
+// The rest screen is up: the menu of the player whose Skylander fell. After two at once the second player's menu waits in
+// the library until the first one closes; if the game changes its screen in between, the next one opens it.
+void OpenForFallen() {
+  skylanders::CallInMenuThread([] {
+    bool known = false;
+    if (g_fallen_visit == skylanders::dev::LevelVisits() && UsersWithSkylander().size() > 1) {
+      for (const Fallen& fallen : g_fallen) {
+        if (!HasToy(fallen.user, fallen.toy)) continue;  // swapped already
+        REXLOG_INFO("Portal prompt: the rest screen is for player {} (their menu opens)", fallen.user + 1);
+        // Again at each rest screen, as with one player: the same Skylander put on once more was refused, its mark stays.
+        skylanders::PlayerSkylanderTired(fallen.user);
+        skylanders::AutoOpenPortalMenu(fallen.user);
+        known = true;
+      }
+    }
+    if (!known) skylanders::OnlySkylanderTired();  // one player: marks it and opens their menu; several: nobody's
+  });
+}
 
 bool IsStateVariable(rex::memory::Memory* memory, uint32_t object) {
   return IsVariable(memory, object, kStateVariable);
@@ -246,6 +330,7 @@ void Watch(rex::memory::Memory* memory) {
   bool decision_up = false;  // a story level's trap question stands
   skylanders::portal::Element decision_element = skylanders::portal::Element::kNone;
   std::optional<Clock::time_point> error_since, check_shown;
+  FallWatch falls;
   while (!g_stop.load()) {
     const auto now = Clock::now();
     if (vars.state && !IsStateVariable(memory, vars.state)) vars.state = 0;
@@ -285,6 +370,7 @@ void Watch(rex::memory::Memory* memory) {
         REXLOG_INFO("Portal prompt: the mode variable is at {:08X}", vars.mode);
       }
     }
+    if (vars.mode) falls.Poll(memory, NoteFall);  // once the script's data is there
     const bool was_defeated = defeated;
     defeated = vars.mode && ValueName(memory, vars.mode) == kDefeatedMode;
     if (defeated != was_defeated) {
@@ -362,7 +448,7 @@ void Watch(rex::memory::Memory* memory) {
     if (!held) asked_defeated = defeated;
     if (waiting_for && !held && !opened && now - since >= kOpenDelay) {
       if (defeated) {
-        skylanders::OnlySkylanderTired();  // marks it and opens the menu of the one player it can be
+        OpenForFallen();
       } else if (error_key.starts_with(kNeedsBreakKey)) {
         // The tired Skylander is still on the portal: player 1's menu, to swap it.
         REXLOG_INFO("Portal prompt: a Skylander needs a break (the menu opens for player 1)");
