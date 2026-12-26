@@ -46,6 +46,7 @@
 #include <rex/system/xmemory.h>
 
 #include "dev/where.h"
+#include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
 #include "hooks/gem_mark_hook.h"
 #include "portal_rex/soul_gems.h"
@@ -276,6 +277,8 @@ REX_HOOK_RAW(sub_821D3110) {
   trapteamrecomp::SellerFrame(ctx, base, level, idle);
   // Random Soul Gems (run_gem_random): the question mark in the gems and the pickup's message (gem_mark_hook.cpp).
   trapteamrecomp::GemMarkFrame(base);
+  // What the figures still have to save (save_now_hook.cpp).
+  trapteamrecomp::SaveNowFrame(base, idle);
   trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }
