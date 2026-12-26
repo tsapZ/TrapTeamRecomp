@@ -15,6 +15,7 @@
 //     sub_822E9C88 with one call of sub_822E9110 for each. While the mode is open none is drawn.
 
 #include "hooks/photo_mode_hook.h"
+#include "hooks/photo_walls_hook.h"
 
 #include <atomic>
 #include <cstdint>
@@ -39,7 +40,6 @@ constexpr uint32_t kPlace = 0x24, kAngle = 0x30, kShape = 0x34, kNear = 0x58, kF
 constexpr uint32_t kView = 0x70, kProjection = 0xB0, kFarView = 0x100, kFarProjection = 0x140;
 constexpr float kFarAway = 1000000;  // as sub_8230F3D8 has it
 constexpr float kUnits = 1;          // as large as in Spyro's Adventure
-constexpr float kAhead = 15;         // the ball the camera stays in is around the point this far in front of it
 constexpr float kDegrees = 57.2957795f;
 
 float LoadFloat(uint8_t* base, uint32_t address) { return rex::memory::load_and_swap<float>(base + address); }
@@ -84,6 +84,7 @@ bool Begin(uint8_t* base, uint32_t camera) {
   g_active = true;
   REXLOG_INFO("Photo mode: the game's time stands still, camera {:08X} at {} {} {}, {} degrees", camera, g_first.eye.x,
               g_first.eye.y, g_first.eye.z, g_first.fov);
+  trapteamrecomp::BeginPhotoWalls(g_first);
   return true;
 }
 
@@ -103,9 +104,8 @@ void Projection(PPCContext& ctx, uint8_t* base, uint32_t out, float angle, float
 
 void Frame(PPCContext& ctx, uint8_t* base) {
   using namespace skylanders::portal;
-  const PhotoVec middle{g_first.eye.x + g_first.forward.x * kAhead, g_first.eye.y + g_first.forward.y * kAhead,
-                        g_first.eye.z + g_first.forward.z * kAhead};
-  const PhotoPose pose = skylanders::PhotoCameraFrame(g_first, middle, {});
+  const auto around = trapteamrecomp::PhotoWallsNow(ctx, base, LoadFloat(base, g_camera + kNear));
+  const PhotoPose pose = skylanders::PhotoCameraFrame(g_first, around.middle, around.walls);
   float view[16], ours[16];
   ViewOfPose(pose, kUnits, view);
   FromPhoto(view, ours);
