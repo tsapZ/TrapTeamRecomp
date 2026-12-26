@@ -234,6 +234,8 @@ void OpenForFallen() {
       for (const Fallen& fallen : g_fallen) {
         if (!HasToy(fallen.user, fallen.toy)) continue;  // swapped already
         REXLOG_INFO("Portal prompt: the rest screen is for player {} (their menu opens)", fallen.user + 1);
+        // Again at each rest screen, as with one player: the same Skylander put on once more was refused, its mark stays.
+        skylanders::PlayerSkylanderTired(fallen.user);
         skylanders::AutoOpenPortalMenu(fallen.user);
         known = true;
       }
