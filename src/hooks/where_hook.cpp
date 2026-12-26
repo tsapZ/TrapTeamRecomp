@@ -67,8 +67,7 @@ bool GuestPointer(uint32_t v) { return v >= 0x40000000 && v < 0xC0000000; }
 // Committed, readable guest memory: the chain is read beside the game's own code, so a word in it
 // may point at a page nobody allocated (an object freed while a level changes), and reading that
 // would take the game down.
-bool Readable(uint32_t address, uint32_t length) {
-  if (!GuestPointer(address)) return false;
+bool Committed(uint32_t address, uint32_t length) {
   auto* memory = rex::system::kernel_state() ? rex::system::kernel_memory() : nullptr;
   auto* heap = memory ? memory->LookupHeap(address) : nullptr;
   rex::memory::HeapAllocationInfo info{};
@@ -76,6 +75,7 @@ bool Readable(uint32_t address, uint32_t length) {
   return (info.state & rex::memory::kMemoryAllocationCommit) && (info.protect & rex::memory::kMemoryProtectRead) &&
          uint64_t(address) + length <= uint64_t(info.base_address) + info.region_size;
 }
+bool Readable(uint32_t address, uint32_t length) { return GuestPointer(address) && Committed(address, length); }
 
 std::string Lower(std::string s) {
   for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -298,9 +298,10 @@ constexpr uint32_t kLoading = 0x8288B470;
 std::string LevelAsked(uint8_t* base, uint32_t name) {
   constexpr size_t kLongest = 128;
   std::string text;
-  if (!Readable(name, 2)) return text;
+  // Not only where the game's own objects lie: a name in the SDK's system heap is below 0x40000000.
+  if (!Committed(name, 2)) return text;
   for (uint32_t at = name; text.size() < kLongest; at += 2) {
-    if (!(at & 0xFFF) && !Readable(at, 2)) return {};
+    if (!(at & 0xFFF) && !Committed(at, 2)) return {};
     const uint16_t c = rex::memory::load_and_swap<uint16_t>(base + at);
     if (!c) break;
     if (c > ' ' || !text.empty()) text += c < 128 ? char(c) : '?';
@@ -325,7 +326,7 @@ REX_HOOK_RAW(sub_821D04C0) {
   if (!Load32(base, kLoading) && !again) {
     const uint32_t holder = Load32(base, kHolderPointer);
     const uint32_t name = GuestPointer(holder) ? Load32(base, holder + 8) : 0;
-    const std::string next = GuestPointer(name) ? LevelAsked(base, name) : std::string();
+    const std::string next = name && name != ~0u ? LevelAsked(base, name) : std::string();
     const bool same = !next.empty() && SameLevelAsked(next);
     __imp__sub_821D04C0(ctx, base);
     again = same && Load32(base, kLoading);  // 0: the game didn't take the request
