@@ -14,6 +14,7 @@
 //   - Its display, all sprites (health, coins, prompts, names, fades): the list at +60 of [0x8284E968], drawn every frame by
 //     sub_822E9C88 with one call of sub_822E9110 for each. While the mode is open none is drawn.
 
+#include "hooks/photo_marks_hook.h"
 #include "hooks/photo_mode_hook.h"
 #include "hooks/photo_walls_hook.h"
 
@@ -103,6 +104,7 @@ bool Begin(uint8_t* base, uint32_t camera) {
   REXLOG_INFO("Photo mode: the game's time stands still, camera {:08X} at {} {} {}, {} degrees", camera, g_first.eye.x,
               g_first.eye.y, g_first.eye.z, g_first.fov);
   trapteamrecomp::BeginPhotoWalls(g_first);
+  trapteamrecomp::BeginPhotoMarks();
   return true;
 }
 

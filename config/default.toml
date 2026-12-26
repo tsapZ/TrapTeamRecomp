@@ -310,3 +310,10 @@ address = 0x8266D1C0
 name = "PhysicsRestStackHook"
 registers = ["r1"]
 jump_address_on_true = 0x8266D460
+
+# sub_822DFF08 (no entry needed, REX_HOOK_RAW in src/hooks/photo_marks_hook.cpp) puts one actor's model (r4) into the frame's
+# lists of what to draw; sub_822E07F0 calls it for every actor in the scene. The symbols over characters and things are such
+# actors, with models from Content/Models/UI/, and the photo mode leaves them out: the hook returns at once for them. Found
+# 2026-12-26 from the scene's list of actors (sceneState _actorList, [0x8284E968] +0x34): the only code that draws from it.
+# Safe: the function itself leaves without drawing for a see-through actor or a full list, its callers don't look at an
+# answer, and it changes nothing in the actor.
