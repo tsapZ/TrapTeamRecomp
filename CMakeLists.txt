@@ -77,7 +77,9 @@ set(TRAPTEAMRECOMP_SOURCES
     src/hooks/nightmare_hook.cpp
     src/hooks/physics_rest_hook.cpp
     src/hooks/post_effects_hook.cpp
+    src/hooks/save_now_hook.cpp
     src/hooks/scene_size_hook.cpp
+    src/hooks/seller_hook.cpp
     src/hooks/ultrawide_hook.cpp
     src/hooks/script_cheats_hook.cpp
     src/hooks/soul_gem_hook.cpp

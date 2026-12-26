@@ -422,7 +422,7 @@ class TrapteamrecompApp : public rex::ReXApp {
     REXLOG_INFO("Checking {} against the pinned SHA-256", skylanders::xex::Utf8(xex));
     const auto result = skylanders::xex::VerifyXex(xex, SKYLANDERS_XEX_SHA256);
     const auto problem = skylanders::xex::DescribeXexProblem(
-        xex, result, SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE);
+        xex, result, SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE, skylanders::menu_draw::GermanText());
     if (!problem.empty()) Fatal(problem);
     // (A title update's default.xexp next to the disc is a problem too: DescribeXexProblem names it.)
     REXLOG_INFO("default.xex verified");

@@ -67,4 +67,50 @@ inline uint32_t StackItem(uint8_t* base, uint32_t stack_field, int index) {
 // The last item of the stack the pointer at `stack_field` points to: a path's variable.
 inline uint32_t LastItem(uint8_t* base, uint32_t stack_field) { return StackItem(base, stack_field, -1); }
 
+// A script object of the data that is loaded once at the start, by its class and name. Where it lies depends on the language: the
+// texts lie before it. (With German texts Trap Team's "Cutscene State" is at B7019628, with English ones at B7018DF8.)
+struct Named {
+  uint32_t vtable;
+  const char* name;
+  uint32_t at = 0;
+
+  bool Valid(uint8_t* base) const {
+    uint32_t word = 0;
+    return at && ReadU32(base, at, word) && word == vtable && NameIs(base, at + 8, name);
+  }
+};
+
+// Finds those that aren't known (any more) in the part of memory the game's heap is in. Takes some tens of milliseconds, so only
+// while a level begins. True when all are known.
+template <size_t N>
+bool FindNamed(uint8_t* base, Named (&what)[N]) {
+  size_t missing = 0;
+  for (Named& one : what) {
+    if (one.Valid(base)) continue;
+    one.at = 0;
+    ++missing;
+  }
+  rex::memory::Memory* memory = rex::system::kernel_memory();
+  for (uint64_t at = 0xB0000000; memory && missing && at < 0xC0000000;) {
+    rex::memory::BaseHeap* heap = memory->LookupHeap(uint32_t(at));
+    rex::memory::HeapAllocationInfo info{};
+    if (!heap || !heap->QueryRegionInfo(uint32_t(at), &info) || !info.region_size) {
+      at += 0x10000;
+      continue;
+    }
+    if ((info.state & rex::memory::kMemoryAllocationCommit) && (info.protect & rex::memory::kMemoryProtectRead)) {
+      for (uint64_t k = 0; missing && k + 0x24 <= info.region_size; k += 4) {
+        const uint32_t word = rex::memory::load_and_swap<uint32_t>(base + at + k);
+        for (Named& one : what) {
+          if (word != one.vtable || one.at || !NameIs(base, uint32_t(at + k) + 8, one.name)) continue;
+          one.at = uint32_t(at + k);
+          --missing;
+        }
+      }
+    }
+    at += info.region_size;
+  }
+  return missing == 0;
+}
+
 }  // namespace trapteamrecomp::script
