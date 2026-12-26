@@ -26,6 +26,8 @@
 // loaded with the game (all under the key "hold vals", so they are told apart by their text), and everything takes a name
 // from there, the health bar as well. So a gem's name is another one only while its message stands: from the macro that
 // makes it ("UI - Theatrical Report - Soul Gem - Create", soul_gem_hook.cpp) until a second after the last "... - Update".
+// That one never comes through sub_82268AF8, only the binding of its parameters shows it (level_finish_hook.cpp; run of
+// 2026-12-26: the name was back after one second, with the message still up).
 //
 // The objects go with the level and their memory is used again: before a pointer is written, the object's vtable, its
 // key's pointer and the text pointer must be what was seen here. Seen in memory pictures of Level_302 (2026-12-16): the
@@ -36,6 +38,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <mutex>
@@ -99,6 +102,7 @@ Text g_power;                       // UI TR Soul Gem New Power
 std::array<Text, kToys> g_upgrade;  // <toy id>_<name>_Upgrade
 std::array<Text, kToys> g_toy;      // the Skylander's name in the table of the toys
 std::chrono::steady_clock::time_point g_message{};  // the message's last sign of life, 0: no message
+std::atomic<bool> g_stands{false};                  // the same as a yes or no, for GemMessageStands
 
 const std::array<std::string, kToys>& Gems() {
   static const std::array<std::string, kToys> gems = [] {
@@ -286,6 +290,7 @@ void NamesBack(uint8_t* base) {
     return;
   }
   g_message = {};
+  g_stands.store(false, std::memory_order_relaxed);
   for (Text& name : g_toy) PutText(base, name, 0);
   REXLOG_INFO("Soul Gem mark: the message is gone, the Skylanders have their names again");
 }
@@ -315,7 +320,10 @@ void GemMessage(uint8_t* base, bool comes_up) {
     return;
   }
   g_message = std::chrono::steady_clock::now();
+  g_stands.store(true, std::memory_order_relaxed);
 }
+
+bool GemMessageStands() { return g_stands.load(std::memory_order_relaxed); }
 
 void InstallGemMark(const skylanders::GameFonts& fonts) {
   constexpr std::array<uint8_t, 3> kWhite = {255, 255, 255}, kBlack = {0, 0, 0};
