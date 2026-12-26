@@ -45,6 +45,7 @@
 #include <rex/system/xmemory.h>
 
 #include "dev/where.h"
+#include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
 #include "portal_rex/soul_gems.h"
 
@@ -272,6 +273,8 @@ REX_HOOK_RAW(sub_821D3110) {
   }
   // The shop character in the hub (seller_hook.cpp); returns at once without a run that has him.
   trapteamrecomp::SellerFrame(ctx, base, level, idle);
+  // What the figures still have to save (save_now_hook.cpp).
+  trapteamrecomp::SaveNowFrame(base, idle);
   trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }
