@@ -125,7 +125,7 @@ SettingsPage GraphicsPage() {
                 "sie vergr\xC3\xB6\xC3\x9F" "ert.\n"
                 "Niedrig: weicher, f\xC3\xBCr schwache PCs.\n"
                 "Original: wie auf der Xbox 360, etwas weich.\n"
-                "Voll: sch\xC3\xA4rfer, bei jeder ihrer Stufen.\n"
+                "Voll: sch\xC3\xA4rfer, bei jeder Stufe von \xE2\x80\x9E" "Aufl\xC3\xB6sung\xE2\x80\x9C.\n"
                 "\n"
                 "Voll kostet bei 2x etwa ein F\xC3\xBCnftel der Bildrate, bei 1x fast nichts. Geht nur mit DirectX "
                 "12.",
@@ -406,7 +406,7 @@ SettingsPage GamePage() {
        "Short: 1.5 seconds. Changing figures is about 3 seconds quicker.",
        "Wenn ein Skylander aufs Portal kommt, zeigt ihn das Spiel mit Namen, bevor man spielen "
        "kann.\n"
-       "Wie im Spiel: etwa 4,5 Sekunden.\n"
+       "Original: etwa 4,5 Sekunden.\n"
        "Kurz: 1,5 Sekunden, der Figurwechsel ist etwa 3 Sekunden schneller.",
        {{"0", "Original", "Original"}, {"1.5", "Short", "Kurz"}}});
   page.settings.push_back(skylanders::MovieSkipSetting());
@@ -431,8 +431,8 @@ SettingsPage PortalPage() {
                "\n"
                "Real figures are backed up in figures\\real before the game writes to them.",
                "Woher die Figuren kommen.\n"
-               "Automatisch: Das Portal-Men\xC3\xBC (Xbox-Taste) stellt Figuren auf, und ein echtes Portal of Power "
-               "geht, sobald es eingesteckt ist, f\xC3\xBCr die Figuren, die du hast, und die, die du nicht hast.\n"
+               "Automatisch: Das Portal-Men\xC3\xBC (Xbox-Taste) hat jede Figur, und ein echtes Portal of Power "
+               "funktioniert auch, sobald es eingesteckt ist.\n"
                "Virtuell: nur das Men\xC3\xBC; ein echtes Portal wird nicht benutzt.\n"
                "Nur echtes Portal: ohne Men\xC3\xBC.\n"
                "Keins: gar kein Portal.\n"
@@ -629,7 +629,7 @@ SettingsPage ControlsPage() {
   Setting keyboard_player{
       "keyboard_player", "Keyboard plays as", "Tastatur spielt als",
       "Which player the keyboard controls. Controllers are assigned in the player menu (L3 + R3).",
-      "Welcher Spieler die Tastatur ist. Controller teilst du im Spieler-Men\xC3\xBC zu (L3 + R3).",
+      "Welchen Spieler die Tastatur steuert. Controller teilst du im Spieler-Men\xC3\xBC zu (L3 + R3).",
       {{"1", "Player 1", "Spieler 1"},
        {"2", "Player 2", "Spieler 2"}}};
   keyboard_player.enabled_by = "mnk_mode";  // greyed while the keyboard is off
