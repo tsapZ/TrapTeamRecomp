@@ -25,6 +25,7 @@
 #include <rex/ppc/context.h>
 
 #include "dev/where.h"
+#include "hooks/script_objects.h"
 #include "portal/photo_view.h"
 #include "portal_rex/photo_mode.h"
 
@@ -47,6 +48,14 @@ void StoreFloat(uint8_t* base, uint32_t address, float v) { rex::memory::store_a
 
 // The logic ran at the last question: no pause menu, no load.
 std::atomic<bool> g_runs{false};
+// "Cutscene State", a value of the scripts that are loaded once at the start: 1 in a cutscene and in a talk with its box, 0 in play
+// (four heap snapshots of 2026-12-16: 1 with a cutscene running and at a question, 0 twice without; seller_hook.cpp asks it too).
+// Asked once after the mode has opened, on the game's thread; the first time it has to be looked for, which takes some tens of
+// milliseconds.
+enum class Scene { kNotAsked, kNone, kRuns };
+std::atomic<Scene> g_scene{Scene::kNotAsked};
+trapteamrecomp::script::Named g_scene_state[] = {{0x82109360, "Cutscene State"}};
+constexpr uint32_t kNumber = 0x20;  // of a script's value
 // The mode is on: time stopped, display away, the camera ours.
 std::atomic<bool> g_active{false};
 std::atomic<bool> g_left_out{false};  // logged once
@@ -66,6 +75,15 @@ void FromPhoto(const float in[16], float out[16]) {
   constexpr int kFrom[4] = {1, 2, 0, 3};
   for (int row = 0; row < 4; ++row)
     for (int i = 0; i < 4; ++i) out[4 * row + i] = in[4 * kFrom[row] + i];
+}
+
+// A talk or a cutscene runs. The game's thread.
+bool SceneRuns(uint8_t* base) {
+  if (!trapteamrecomp::script::FindNamed(base, g_scene_state)) {
+    REXLOG_WARN("Photo mode: the scripts' scene state isn't there");
+    return false;
+  }
+  return rex::memory::load_and_swap<uint32_t>(base + g_scene_state[0].at + kNumber) != 0;
 }
 
 // Starts from the camera the game has just made. False if it can't be read.
@@ -134,9 +152,20 @@ bool PhotoModeCanOpen() { return g_runs && skylanders::dev::HasPlayer(); }
 // The frame's time, the game's speed, and whether its logic runs.
 REX_HOOK_RAW(sub_82291130) {
   const uint32_t step = ctx.r3.u32, speed = ctx.r4.u32;
+  // The first to see that the mode has closed: the camera's hook below may not come any more (a load began).
+  if (g_active && !skylanders::PhotoModeOpen()) {
+    g_active = false;
+    REXLOG_INFO("Photo mode: the game's time goes on");
+  }
   __imp__sub_82291130(ctx, base);
   if (!g_active) {
     g_runs = (ctx.r3.u32 & 0xFF) != 0;
+    if (!skylanders::PhotoModeOpen()) {
+      g_scene = Scene::kNotAsked;
+    } else if (g_scene == Scene::kNotAsked) {
+      g_scene = SceneRuns(base) ? Scene::kRuns : Scene::kNone;
+      if (g_scene == Scene::kRuns) skylanders::EndPhotoMode("a talk or a cutscene runs", true);
+    }
     return;
   }
   StoreFloat(base, step, 0);
@@ -150,12 +179,9 @@ void NoteSceneCamera(uint8_t* base, uint32_t camera);  // player_place_hook.cpp
 REX_HOOK_RAW(sub_8230F3D8) {
   const uint32_t camera = ctx.r3.u32;
   __imp__sub_8230F3D8(ctx, base);  // from the scripts' camera every time: nothing of ours stays in it
-  const bool open = skylanders::PhotoModeOpen();
-  if (!open && g_active) {
-    g_active = false;
-    REXLOG_INFO("Photo mode: the game's time goes on");
+  if (skylanders::PhotoModeOpen() && (g_active || (g_scene == Scene::kNone && Begin(base, camera))) && camera == g_camera) {
+    Frame(ctx, base);
   }
-  if (open && (g_active || Begin(base, camera)) && camera == g_camera) Frame(ctx, base);
   NoteSceneCamera(base, camera);
 }
 
