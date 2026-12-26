@@ -49,6 +49,7 @@
 #include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
 #include "hooks/gem_mark_hook.h"
+#include "portal/save_stars.h"
 #include "portal_rex/soul_gems.h"
 
 namespace {
@@ -205,6 +206,8 @@ void InstallWhere(const std::filesystem::path& game_data_root, const std::filesy
   g_user_data = user_data_root;
   // Core of Light's Soul Gem overview reads this file beside the SDK's achievements\ (CoL #214).
   skylanders::CacheSoulGems(user_data_root / "soul_gems" / "41560911.txt", AllGems(), &GemsInSave);
+  // The stars of a run's levels come from the save (portal/save_stars.h).
+  skylanders::WatchStarSaves(&skylanders::portal::TrapTeamStars);
   skylanders::WatchSoulGemSaves(&SlotFiles, &GemFinds, &WholeSlot);
 }
 
