@@ -8,6 +8,7 @@
 AppId={{9A774956-7256-4E2C-A3D6-418903FC71B6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppPublisher=tsapZ
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -26,6 +27,9 @@ Source: "staging\trapteamrecompiled.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; when update\ beside rom\ holds that update. Installed always, so adding the update needs no new setup.
 Source: "staging\trapteamrecompiled_update.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "staging\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+; The port's license and those of the code by others in it (just/game.just stages both).
+Source: "staging\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "staging\THIRD-PARTY-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "staging\trapteamrecomp_xexcheck.exe"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "settings_template.toml"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "extract-xiso.exe"; DestDir: "{tmp}"; Flags: dontcopy
@@ -564,7 +568,7 @@ begin
 
   ResolutionScaleLabel := TNewStaticText.Create(SettingsPage);
   ResolutionScaleLabel.Parent := SettingsPage.Surface;
-  ResolutionScaleLabel.Caption := 'Internal resolution, 1-8 (2 recommended, 1 = as on the console):';
+  ResolutionScaleLabel.Caption := 'Resolution, 1-8 (2 recommended, 1 = as on the console):';
   ResolutionScaleLabel.Top := ResolutionCombo.Top + ResolutionCombo.Height + 16;
 
   ResolutionScaleEdit := TNewEdit.Create(SettingsPage);
