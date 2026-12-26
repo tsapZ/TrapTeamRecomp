@@ -148,14 +148,6 @@ int GemOfText(const uint8_t* base, uint32_t text) {
 void TextGiven(const uint8_t* base, uint32_t object) {
   if (!GuestPointer(object)) return;
   const std::string_view key = NameAt(base, object + kStringKey);
-  if (key == "hold vals") {
-    const uint32_t given = Word(base, object + kStringText);
-    const int gem = GuestPointer(given) ? GemOfText(base, given) : -1;
-    if (gem < 0) return;
-    std::lock_guard lock(g_mutex);
-    g_toy[size_t(gem)] = {object, Word(base, object + kStringKey), given, 0};
-    return;
-  }
   if (key.size() < 12) return;
   Text* text = nullptr;
   if (key == "CU_New_SoulGem") {
@@ -202,6 +194,31 @@ bool StillToy(uint8_t* base, size_t toy) {
     }
   }
   return Still(base, text);
+}
+
+// Finds the 36 names: StringInfo objects with the key "hold vals" in the table of the toys, which comes with the game's script data and
+// gets its texts there, not from sub_8227D128. The table is loaded once with the game (0xB6C6....; the range leaves room for the title
+// update and other languages), so this runs once, a few milliseconds when the first gem's message comes up. (g_mutex is held.)
+void FindToys(uint8_t* base) {
+  constexpr uint32_t kFrom = 0xB6000000, kTo = 0xB8000000, kPage = 0x1000;
+  uint8_t vtable[4];
+  rex::memory::store_and_swap<uint32_t>(vtable, kStringInfo);
+  for (uint32_t page = kFrom; page < kTo; page += kPage) {
+    const uint8_t* p = trapteamrecomp::script::Readable(base, page, kPage);
+    if (!p) continue;
+    for (uint32_t at = 0; at < kPage; at += 4) {
+      if (std::memcmp(p + at, vtable, 4) != 0) continue;
+      const uint32_t object = page + at;
+      if (!trapteamrecomp::script::Readable(base, object, kStringText + 4)) continue;
+      const uint32_t key = Word(base, object + kStringKey) & ~1u, text = Word(base, object + kStringText);
+      if (!GuestPointer(key) || !GuestPointer(text) || !trapteamrecomp::script::Readable(base, key, 16) ||
+          !trapteamrecomp::script::Readable(base, text, kNameBytes) || NameAt(base, object + kStringKey) != "hold vals") {
+        continue;
+      }
+      const int gem = GemOfText(base, text);
+      if (gem >= 0 && !g_toy[size_t(gem)].object) g_toy[size_t(gem)] = {object, Word(base, object + kStringKey), text, 0};
+    }
+  }
 }
 
 // Gives the object `wanted` as its text (0: the game's own back). True when that changed something.
@@ -282,6 +299,9 @@ void GemMessage(uint8_t* base, bool comes_up) {
   std::lock_guard lock(g_mutex);
   if (comes_up) {
     int named = 0, seen = 0, there = 0, joining = 0;
+    for (size_t i = 0; i < g_toy.size(); ++i) there += StillToy(base, i);
+    if (there < kToys) FindToys(base);
+    there = 0;
     for (size_t i = 0; i < g_toy.size(); ++i) {
       seen += g_toy[i].object != 0;
       there += StillToy(base, i);
