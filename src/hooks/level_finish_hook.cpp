@@ -43,20 +43,19 @@
 namespace {
 
 // The story adventures, as the game lists them (global.bld's Level_AdventureTitles, without the
-// expansions 320, 325 and 327), by their level files' names: the prologue and Soda Springs (313,
-// 314) and 17 more, the 18 chapters. The run spreads the locked Skylanders over these.
+// expansions 308, 320, 325 and 327), by their level files' names: the prologue and Soda Springs (313,
+// 314) and 16 more. The run spreads the locked Skylanders over these.
 const std::vector<std::string> kStoryLevels = {
     "Level_313_Tutorial",       "Level_314_Tutorial_2",          "Level_300_BirdCage",
     "Level_301_The_Machine",    "Level_302_Chompywurm",          "Level_303_DOTA",
     "Level_304_Water_Wave",     "Level_305_WilikinFactory",      "Level_306_Copter",
-    "Level_307_clockworks",     "Level_308_NiteLite",            "Level_309_Sewers",
-    "Level_310_DreamLand",      "Level_311_Arkeyan_Mechanism",   "Level_312_Starlands",
-    "Level_316_PirateFortress", "Level_318_DOTAFortress",        "Level_319_Pyramid",
-    "Level_326_SciFi",
+    "Level_307_clockworks",     "Level_309_Sewers",              "Level_310_DreamLand",
+    "Level_311_Arkeyan_Mechanism", "Level_312_Starlands",        "Level_316_PirateFortress",
+    "Level_318_DOTAFortress",   "Level_319_Pyramid",             "Level_326_SciFi",
 };
-// The final battle is a level file of its own but not an adventure (the last chapter's end): it
-// counts when the call comes there, and isn't in the list above.
-const std::vector<std::string> kAlsoLevels = {"Level_317_FinalBattle"};
+// The final battle is a level file of its own but not an adventure (the last chapter's end), and Midnight Museum (308) is an
+// adventure pack: they count when the call comes there, and aren't in the list above, which everybody must be able to finish.
+const std::vector<std::string> kAlsoLevels = {"Level_317_FinalBattle", "Level_308_NiteLite"};
 
 constexpr char kParameter[] = "completed adventure";
 constexpr char kMacro[] = "System - Achievements - Level Complete";
