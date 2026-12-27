@@ -69,6 +69,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/settings_pages.cpp
     src/hooks/attribute_cheats_hook.cpp
     src/hooks/ball_pull_hook.cpp
+    src/hooks/elemental_gate_hook.cpp
     src/hooks/figure_intro_hook.cpp
     src/hooks/frame_time_hook.cpp
     src/hooks/fxaa_scale_hook.cpp
