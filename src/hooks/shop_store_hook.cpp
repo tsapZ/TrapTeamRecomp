@@ -48,6 +48,7 @@
 #include "hooks/script_objects.h"
 #include "portal/figure_info.h"
 #include "portal/run_logic.h"
+#include "portal/run_way_text.h"
 #include "portal_rex/menu_draw.h"
 #include "portal_rex/menu_parts.h"
 #include "portal_rex/portal_menu.h"
@@ -307,11 +308,6 @@ std::pair<uint32_t, uint32_t> IconPixels(uint8_t* base, uint32_t icon) {
   return {};
 }
 
-std::string With(std::string text, std::string_view mark, std::string_view value) {
-  if (const size_t at = text.find(mark); at != std::string::npos) text.replace(at, mark.size(), value);
-  return text;
-}
-
 // A text object like `model` with our line; the game counts who uses it, and it is never let go. `which`: its place in our memory.
 uint32_t Text(uint8_t* base, uint32_t model, size_t which, std::string_view text) {
   const uint32_t at = g_texts + uint32_t(which * (kTextSize + 8 + (kLine + 1) * 2)), chars = at + kTextSize + 8;
@@ -357,11 +353,9 @@ bool Dress(uint8_t* base, uint32_t item, size_t ware) {
   offer.item = item;
   offer.skylander = g_wares[ware];
   const auto* sky = skylanders::menu_draw::FigureOfCharacter(offer.skylander);
-  std::string line = skylanders::menu_draw::GermanText()
-                         ? "Element %e. Schlie\xC3\x9Ft sich f\xC3\xBCr %c M\xC3\xBCnzen deinem Durchlauf an."
-                         : "%e Skylander. Joins your run for %c coins.";
-  line = With(line, "%e", sky ? skylanders::menu_draw::ElementWord(skylanders::portal::FigureElement(*sky)) : "?");
-  line = With(line, "%c", std::to_string(skylanders::portal::run::kShopPrice));
+  const std::string line = skylanders::run_way_text::WareText(
+      sky ? skylanders::menu_draw::ElementWord(skylanders::portal::FigureElement(*sky)) : "?",
+      skylanders::portal::run::kShopPrice, skylanders::menu_draw::GermanText());
   const auto change = [&](uint32_t at, uint32_t to) {
     offer.changed.push_back({at, Load(base, at), to});
     Store(base, at, to);
