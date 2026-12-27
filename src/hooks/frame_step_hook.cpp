@@ -39,8 +39,8 @@
 
 REXCVAR_DEFINE_BOOL(fix_frame_steps, true, "Game",
                     "The boss fights' columns, rings and turns are as fast at any frame rate (the game moves them by a fixed step per frame)");
-// For test runs: how far a column and a ring get in a second, once a second.
-REXCVAR_DEFINE_BOOL(log_frame_steps, false, "Debug", "Log how fast the boss fights' columns, rings and turns are, once a second");
+// For test runs: how far a column and a ring get in a second, twice a second.
+REXCVAR_DEFINE_BOOL(log_frame_steps, false, "Debug", "Log how fast the boss fights' columns, rings and turns are, twice a second");
 
 namespace {
 
@@ -104,8 +104,8 @@ Kind KindOf(uint8_t* base, uint32_t expression, bool divide) {
   return slot.kind;
 }
 
-// log_frame_steps: one line per expression and second. Two columns pass the same expression twice a frame, so the way per
-// second is the mean step times the frames, not the sum.
+// log_frame_steps: one line per expression and half second (a ring is over in one at 120 FPS without the fix). Two columns
+// pass the same expression twice a frame, so the way per second is the mean step times the frames, not the sum.
 void LogStep(uint32_t expression, Kind kind, double step, double factor) {
   using Clock = std::chrono::steady_clock;
   struct Row {
@@ -121,9 +121,9 @@ void LogStep(uint32_t expression, Kind kind, double step, double factor) {
   if (row == std::end(rows)) return;
   const double seconds = std::chrono::duration<double>(now - row->since).count();
   // A pause (no column there) starts a new count.
-  if (!row->expression || seconds > 1.5) {
+  if (!row->expression || seconds > 0.8) {
     *row = {expression, g_frames, 0, 0, now};
-  } else if (seconds >= 1.0) {
+  } else if (seconds >= 0.5) {
     const double rate = (g_frames - row->first_frame) / seconds;
     REXLOG_INFO("Frame step {} {:08X}: {:.3f} a second, {:.4f} a call, {} calls, {:.1f} frames a second, factor {:.3f}",
                 kNames[int(kind)], expression, row->sum / row->calls * rate, row->sum / row->calls, row->calls, rate, factor);
