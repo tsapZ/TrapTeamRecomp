@@ -13,6 +13,8 @@
 // with the frame rate limit: as the game has it up to 120 FPS, one frame at the limit above that (the
 // limit is the most frames a second the game can get). The 0.5 itself is left alone: other code loads
 // it too.
+//
+// The time that comes out is handed to frame_step_hook.cpp (steps the scripts take once per frame).
 
 #include <algorithm>
 #include <atomic>
@@ -23,9 +25,13 @@
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
 
+#include "hooks/frame_step_hook.h"
+
 REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
-void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13) {
+namespace {
+
+void LowerFloor(const PPCRegister& f11, PPCRegister& f13) {
   constexpr int32_t kGameFloorRate = 120;  // the game's own lower bound: half of a 1/60 s frame
   const int32_t limit = REXCVAR_GET(frame_rate_limit);
   static std::atomic<int32_t> logged_limit{-1};
@@ -43,4 +49,13 @@ void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13) {
                 lower, f13.f64, limit);
   }
   f13.f64 = lower;
+}
+
+}  // namespace
+
+// f11 the nominal frame time, f13 the lower bound, f0 the measured time, f12 the upper bound.
+void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13, PPCRegister& f0, PPCRegister& f12) {
+  LowerFloor(f11, f13);
+  // The game's own choice between the three, right after this.
+  trapteamrecomp::FrameStepSeconds(std::min(std::max(f0.f64, f13.f64), f12.f64));
 }
