@@ -9,7 +9,7 @@ releases page. What works so far: [STATUS.md](STATUS.md).
    described in [Linux](#linux) below; the macOS presets come from the template and are untested.
 2. **Your own copy of the game:** the Xbox 360 disc of Skylanders: Trap Team, as an ISO or an
    extracted folder. Which exact version is supported: see
-   [game/spyros-adventure.md](game/spyros-adventure.md).
+   [game/trapteam.md](game/trapteam.md).
 3. **A controller.** An Xbox controller works. Keyboard and mouse via `mnk_mode`.
 4. **Build tools:** Visual Studio 2022 with "Desktop development with C++" and "C++ Clang tools for
    Windows" (clang 18 or newer), CMake 3.25+, Ninja, Git, [just](https://github.com/casey/just)
