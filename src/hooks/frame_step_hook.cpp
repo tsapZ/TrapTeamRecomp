@@ -6,19 +6,18 @@
 //   - the columns that glide away from his wing cuts (the Chef's fire waves, used again):
 //       distance delta = -35 / 60, then in every frame: distance = distance + distance delta * speed multiplier
 //     35 feet a second at 60 FPS, 70 at 120.
-//   - the rings that spread from his energy column (and in the Chompy Mage's fight):
+//   - the rings that spread from his energy column (Level_316 has them too):
 //       scale delta per frame = radius / 30 / expand time * 100, then in every frame: scale = scale + scale delta per
 //       frame * my time scale / 100
-//     They take their expand time (4 seconds) at 30 FPS, 2 at 60, 1 at 120.
+//     They grow to their full size in 4 seconds at 30 FPS, 2 at 60, 1 at 120.
 //   - what the fights turn, speed up, raise or count down by an amount per second:
 //       delta per frame = delta per second * Game Time Scale / 6000, or Game Time Scale / 60 seconds
 //     (Game Time Scale is 100, less in slow motion, and knows no frame rate): right at 60 FPS, twice as fast at 120.
 //
 // The scripts' multiplication (sub_822883B0) and their division by a constant (sub_822888C8) meet these expressions, told
-// by their variables' names or by the property's getter. The factor is the frame's own time in steps:
-//   - the rings' step is a 30th of a second, so at 30 FPS nothing changes and at any other rate they take as long
-//   - the others' step is a 60th. Up to 60 FPS each frame stays a whole step, as the game has it; above, a frame counts
-//     as the part of a 60th it lasts
+// by their variables' names or by the property's getter. One rule for all: a step
+// is a 60th of a second, the frame time the game itself is built for (sub_82291130). Up to 60 FPS each frame stays a whole
+// step, as the game has it. Above, a frame counts as the part of a 60th it lasts, so everything is as fast as at 60.
 //
 // The frame's time is the game's own (sub_82291130), before slow motion: the scripts put that in themselves.
 
@@ -148,9 +147,7 @@ double FrameStepFactor(uint32_t expression, bool divide, double left, double rig
   const Kind kind = KindOf(rex::system::kernel_state()->memory()->virtual_membase(), expression, divide);
   if (kind == Kind::kNone) return 1.0;
   double factor = 1.0;
-  if (fix && kind == Kind::kRing) {
-    factor = g_seconds * 30.0;
-  } else if (fix) {
+  if (fix) {
     // A frame at 60 FPS is a little shorter or longer than a 60th: that is a whole step still.
     const double steps = g_seconds * 60.0;
     if (steps < 0.95) factor = steps;
