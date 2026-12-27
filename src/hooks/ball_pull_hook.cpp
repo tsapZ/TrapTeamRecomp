@@ -1,10 +1,10 @@
-// The pull on Midnight Museum's rolling balls goes by time, not by frames (Core of Light #230).
+// The pull on Trap Team's rolling balls goes by time, not by frames (Core of Light #230).
 //
-// Holes, magnets and repellers in Level_308_NiteLite pull or push a ball that comes near. Their scripts do it in the part
-// that runs in every frame, with a displace that adds a fixed amount to the ball's velocity:
-//   - 0.5 feet a second towards the hole, 10 to 30 feet away (the door sensors of the first two ball rooms)
-//   - 0.8 and 0.5 towards the three holes of the last room, 0.2 towards its magnet
-//   - 0.1 along their own direction for its three repellers
+// Holes, magnets and repellers of the ball puzzles pull or push a ball that comes near. Their scripts do it with a
+// displace that adds a fixed amount to the ball's velocity, in every frame:
+//   - Midnight Museum: 0.5 feet a second towards the hole of the first two ball rooms, 0.8 and 0.5 towards the three
+//     holes of the last one, 0.2 towards its magnet, 0.1 along their own direction for its three repellers
+//   - three more levels have the same pulls towards their holes and magnets (kLevels)
 // So at 120 FPS a ball was pulled twice as hard as at 60: it rolled faster, flew farther and circled the edge of the ramp
 // instead of falling into the hole. At 60 a player finished the puzzle.
 //
@@ -12,14 +12,20 @@
 // script's frame time times 60. These scripts just don't use it, so the amount gets it here. The displace itself
 // (sub_82271B00) and the setter of the velocity know no time. Nothing changes at 60 FPS.
 //
-// Which displace it is: one that adds to a velocity (told by the property's setter) with exactly one of these four
-// amounts. Everything else in the game that adds to a velocity is a single kick or a thrown thing of many feet a second.
+// Which displace it is: one that adds to a velocity (told by the property's setter) with exactly an amount of the level's
+// list. All 32 story and hub levels were read for others (2026-12-27): what else adds less than 3 feet a second is no
+// pull on a ball, so it stays as it is: the player's copter in Level_312 adds 0.25 sideways to a velocity it sets anew,
+// a boat and a raft (304, 309) sink with 0.5 while they are destroyed.
+
+#include "hooks/ball_pull_hook.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
+#include <string>
+#include <string_view>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -28,13 +34,24 @@
 #include <rex/system/kernel_state.h>
 
 REXCVAR_DEFINE_BOOL(fix_ball_pull, true, "Game",
-                    "Pull Midnight Museum's rolling balls as hard at any frame rate as at 60 FPS (the game adds the pull once per frame)");
+                    "Pull the balls of the ball puzzles as hard at any frame rate as at 60 FPS (the game adds the pull once per frame)");
 // For test runs: how much a second each pull adds and how fast its ball is, once a second.
-REXCVAR_DEFINE_BOOL(log_ball_pull, false, "Debug", "Log the pull on Midnight Museum's rolling balls once a second");
+REXCVAR_DEFINE_BOOL(log_ball_pull, false, "Debug", "Log the pull on the ball puzzles' balls once a second");
 
 namespace {
 
-constexpr float kAmounts[] = {0.8f, 0.5f, 0.2f, 0.1f};
+struct Level {
+  std::string_view name;
+  float amounts[4];  // feet a second per frame; 0 = none
+};
+constexpr Level kLevels[] = {
+    {"Level_308_NiteLite", {0.8f, 0.5f, 0.2f, 0.1f}},
+    {"Level_311_Arkeyan_Mechanism", {0.25f, 0.2f}},
+    {"Level_313_Tutorial", {0.1f}},
+    {"Level_314_Tutorial_2", {0.5f, 0.1f, 0.08f}},
+};
+const Level* g_level = nullptr;  // the one he is in, if it is in the list; the game's thread only
+
 constexpr uint32_t kVelocitySetter = 0x821E25D0;
 constexpr uint32_t kScriptFrameTime = 0x8284E208;  // seconds, of the script that runs now; what "Frame Rate Scale" reads
 
@@ -74,12 +91,22 @@ void LogPull(const uint8_t* base, uint32_t op, uint32_t value, double added, dou
 
 }  // namespace
 
+namespace trapteamrecomp {
+
+void BallPullLevel(const std::string& level) {
+  const auto found = std::ranges::find(kLevels, std::string_view(level), &Level::name);
+  g_level = found == std::end(kLevels) ? nullptr : found;
+}
+
+}  // namespace trapteamrecomp
+
 // In sub_82271B00, the displace op, before the length is turned into metres: r29 the property it changes, r30 the op,
 // r1 its stack (+80 the reference to the value), f13 the length in feet.
 void BallPullHook(PPCRegister& r29, PPCRegister& r30, PPCRegister& r1, PPCRegister& f13) {
-  // Every displace of every script passes here: the amount alone rules out nearly all of them.
+  // Every displace of every script passes here: the level and the amount rule out nearly all of them.
+  if (!g_level) return;
   const float amount = float(f13.f64);
-  if (std::find(std::begin(kAmounts), std::end(kAmounts), amount) == std::end(kAmounts)) return;
+  if (amount <= 0 || std::ranges::find(g_level->amounts, amount) == std::end(g_level->amounts)) return;
   const uint8_t* base = Base();
   constexpr uint32_t kSetFunction = 0x10, kCombineMode = 0x20, kAdd = 0;
   if (U32(base, r29.u32 + kSetFunction) != kVelocitySetter || U32(base, r30.u32 + kCombineMode) != kAdd) return;
