@@ -30,6 +30,7 @@
 #include <rex/ppc/context.h>
 #include <rex/system/kernel_state.h>
 
+#include "hooks/frame_step_hook.h"
 #include "portal_rex/achievements_ui.h"
 #include "script_objects.h"
 
@@ -154,12 +155,20 @@ void ScriptMultiplyIntsHook(PPCRegister& r30, PPCRegister& r9) {
   if (const int k = Factor(r30, Kind::kXp)) ScaleInt(r9, Kind::kXp, k);
 }
 
-// fmuls f12,f0,f13: the right a float in f13.
-void ScriptMultiplyFloatHook(PPCRegister& r30, PPCRegister& f13) {
+// A step the boss fights take once per frame, by the frame's time (frame_step_hook.cpp).
+static void ScaleFrameStep(PPCRegister& r30, PPCRegister& right, const PPCRegister& left) {
+  const double factor = trapteamrecomp::FrameStepFactor(r30.u32, false, left.f64, right.f64);
+  if (factor != 1.0) right.f64 = double(float(right.f64 * factor));
+}
+
+// fmuls f12,f0,f13: the right a float in f13, the left in f0.
+void ScriptMultiplyFloatHook(PPCRegister& r30, PPCRegister& f13, PPCRegister& f0) {
   if (const int k = Factor(r30, Kind::kXp)) ScaleFloat(f13, Kind::kXp, k);
+  ScaleFrameStep(r30, f13, f0);
 }
 
 // fmuls f10,f11,f0: a float times an int, the int already made a float in f11.
-void ScriptMultiplyIntRightHook(PPCRegister& r30, PPCRegister& f11) {
+void ScriptMultiplyIntRightHook(PPCRegister& r30, PPCRegister& f11, PPCRegister& f0) {
   if (const int k = Factor(r30, Kind::kXp)) ScaleFloat(f11, Kind::kXp, k);
+  ScaleFrameStep(r30, f11, f0);
 }
