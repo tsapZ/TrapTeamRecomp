@@ -58,7 +58,6 @@ set(TRAPTEAMRECOMP_SOURCES
     src/main.cpp
     src/game/controller_picture.cpp
     src/game/kernel_stubs.cpp
-    src/game/level_frame_cap.cpp
     src/game/player_health.cpp
     src/game/portal_prompt_watch.cpp
     src/game/game_fonts.cpp
@@ -69,6 +68,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/localization.cpp
     src/settings_pages.cpp
     src/hooks/attribute_cheats_hook.cpp
+    src/hooks/ball_pull_hook.cpp
     src/hooks/figure_intro_hook.cpp
     src/hooks/frame_time_hook.cpp
     src/hooks/fxaa_scale_hook.cpp

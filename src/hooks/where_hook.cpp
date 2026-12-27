@@ -21,7 +21,6 @@
 
 #include "hooks/where_hook.h"
 
-#include "game/level_frame_cap.h"
 
 #include <cctype>
 #include <charconv>
@@ -46,6 +45,7 @@
 #include <rex/system/xmemory.h>
 
 #include "dev/where.h"
+#include "hooks/ball_pull_hook.h"
 #include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
 #include "hooks/gem_mark_hook.h"
@@ -232,7 +232,7 @@ REX_HOOK_RAW(sub_821D3110) {
   if (!level.empty()) {
     if (level != seen_level) {
       seen_level = level;
-      trapteamrecomp::CapFrameRateForLevel(level);
+      trapteamrecomp::BallPullLevel(level);
       if (level.rfind("Level_3", 0) == 0) {
         std::lock_guard lock(g_adventure_mutex);
         g_adventure_level = level;
@@ -282,7 +282,6 @@ REX_HOOK_RAW(sub_821D3110) {
   trapteamrecomp::GemMarkFrame(base);
   // What the figures still have to save (save_now_hook.cpp).
   trapteamrecomp::SaveNowFrame(base, idle);
-  trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }
 

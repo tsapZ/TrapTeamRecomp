@@ -311,6 +311,18 @@ name = "PhysicsRestStackHook"
 registers = ["r1"]
 jump_address_on_true = 0x8266D460
 
+# sub_82271B00 runs a script's displace: a length, a heading and a pitch, added to a place or to a velocity, without any
+# time. The ball puzzles' holes and magnets do that to their balls in every frame, so the balls were pulled harder the more
+# frames there were (Core of Light #230). At 0x82271BEC the length in feet (f13) is about to be turned into metres; r29 is
+# the property, r30 the op, r1 + 80 the reference to the value. Found 2026-12-27 by reading the level's scripts, then the
+# table of the op's class (0x8210A620). src/hooks/ball_pull_hook.cpp scales the length for these pulls by the game's own
+# "Frame Rate Scale", which is 1 at 60 FPS. Safe: all other displaces keep their length, f13 is only read by this
+# instruction before it is written anew, and nothing branches here.
+[[midasm_hook]]
+address = 0x82271BEC
+name = "BallPullHook"
+registers = ["r29", "r30", "r1", "f13"]
+
 # sub_822DFF08 (no entry needed, REX_HOOK_RAW in src/hooks/photo_marks_hook.cpp) puts one actor's model (r4) into the frame's
 # lists of what to draw; sub_822E07F0 calls it for every actor in the scene. The symbols over characters and things are such
 # actors, with models from Content/Models/UI/, and the photo mode leaves them out: the hook returns at once for them. Found
