@@ -56,13 +56,15 @@ constexpr uint32_t kSixty = 0x42700000;            // 60.0f
 
 // The frame's time, on the game's thread only. A 60th until the first frame is counted.
 double g_seconds = 1.0 / 60.0;
-uint32_t g_frames = 0;
 
 // Whether the script object is the property "Game Time Scale" (its getter is at +0xC).
 bool IsTimeScale(uint8_t* base, uint32_t item) {
   uint32_t getter = 0;
   return ReadU32(base, item + 0xC, getter) && getter == kTimeScaleGetter;
 }
+
+// Whether a script's variable has the name: a structure's member has it at +0x1C, a number of its own (ValueInfo) at +8.
+bool IsNamed(uint8_t* base, uint32_t item, const char* name) { return NameIs(base, item + 0x1C, name) || NameIs(base, item + 8, name); }
 
 Kind Classify(uint8_t* base, uint32_t expression, bool divide) {
   const uint32_t left = LastItem(base, expression + 8);
@@ -78,10 +80,10 @@ Kind Classify(uint8_t* base, uint32_t expression, bool divide) {
   const uint32_t right = LastItem(base, expression + 0x10);
   if (!right) return Kind::kNone;
   if (IsTimeScale(base, right)) return Kind::kPerSecond;
-  if (NameIs(base, right + 0x1C, "Firewave Speed Multiplier") && NameIs(base, left + 0x1C, "Destination distance delta")) {
+  if (IsNamed(base, right, "Firewave Speed Multiplier") && IsNamed(base, left, "Destination distance delta")) {
     return Kind::kColumn;
   }
-  if (NameIs(base, right + 0x1C, "my time scale") && NameIs(base, left + 0x1C, "scale delta per frame")) return Kind::kRing;
+  if (IsNamed(base, right, "my time scale") && IsNamed(base, left, "scale delta per frame")) return Kind::kRing;
   return Kind::kNone;
 }
 
@@ -109,7 +111,6 @@ void LogStep(uint32_t expression, Kind kind, double step, double factor) {
   using Clock = std::chrono::steady_clock;
   struct Row {
     uint32_t expression = 0;
-    uint32_t first_frame = 0;
     int calls = 0;
     double sum = 0;
     Clock::time_point since;
@@ -121,12 +122,12 @@ void LogStep(uint32_t expression, Kind kind, double step, double factor) {
   const double seconds = std::chrono::duration<double>(now - row->since).count();
   // A pause (no column there) starts a new count.
   if (!row->expression || seconds > 0.8) {
-    *row = {expression, g_frames, 0, 0, now};
+    *row = {expression, 0, 0, now};
   } else if (seconds >= 0.5) {
-    const double rate = (g_frames - row->first_frame) / seconds;
+    const double rate = 1.0 / std::max(g_seconds, 1e-4);
     REXLOG_INFO("Frame step {} {:08X}: {:.3f} a second, {:.4f} a call, {} calls, {:.1f} frames a second, factor {:.3f}",
                 kNames[int(kind)], expression, row->sum / row->calls * rate, row->sum / row->calls, row->calls, rate, factor);
-    *row = {expression, g_frames, 0, 0, now};
+    *row = {expression, 0, 0, now};
   }
   ++row->calls;
   row->sum += step;
@@ -136,10 +137,7 @@ void LogStep(uint32_t expression, Kind kind, double step, double factor) {
 
 namespace trapteamrecomp {
 
-void FrameStepSeconds(double seconds) {
-  g_seconds = seconds;
-  ++g_frames;
-}
+void FrameStepSeconds(double seconds) { g_seconds = seconds; }
 
 double FrameStepFactor(uint32_t expression, bool divide, double left, double right) {
   const bool fix = REXCVAR_GET(fix_frame_steps), log = REXCVAR_GET(log_frame_steps);
