@@ -4,11 +4,12 @@
 // finished it and the balls behaved. The game steps its update and Havok by the measured frame time
 // (frame_time_hook.cpp; a kit diag of 2026-12-12 had Havok's time at 1.00-1.02 per real second both at 60 and at
 // 240), so it is something the balls get once a frame, not scaled by the frame time, that adds up faster at more
-// frames; not found yet.
+// frames: the pull of the level's holes and magnets, found 2026-12-27 and scaled since then (hooks/ball_pull_hook.cpp).
 //
-// Until it is, such a level runs at most 60 updates a second: the game's per-frame update (sub_821D3110, the where
-// hook) waits before it starts when the last one began less than 1/60 s ago, as the SDK's own pacing in VdSwap does
-// for the limit (xboxkrnl_video.cpp ThrottleGuestTickRate: absolute deadlines, a coarse sleep and a short spin). The
+// Until that is measured in the level at 120, it runs at most 60 updates a second: the game's per-frame update
+// (sub_821D3110, the where hook) waits before it starts when the last one began less than 1/60 s ago, as the SDK's own
+// pacing in VdSwap does for the limit (xboxkrnl_video.cpp ThrottleGuestTickRate: absolute deadlines, a coarse sleep
+// and a short spin). The
 // frame_rate_limit setting itself is never touched: a value set at run time is one the SDK's "Save to config" writes
 // into the settings file (a review of the first try, 2026-12-12), and the F4 menu would show the cap as the player's.
 // With a limit of 60 or less (30 is the console's; 0 paces the guest at 30) nothing waits: the SDK's pacing is enough,
