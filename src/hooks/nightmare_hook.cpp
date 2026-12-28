@@ -41,7 +41,9 @@
 #include <rex/system/kernel_state.h>
 
 #include "attribute_cheats_hook.h"
+#include "elemental_gate_hook.h"
 #include "figure_intro_hook.h"
+#include "portal_rex/run_rules.h"
 #include "script_objects.h"
 
 REXCVAR_DEFINE_BOOL(nightmare_from_start, false, "Game",
@@ -196,6 +198,9 @@ void NightmareCheckHook(PPCRegister& r3, PPCRegister& r31) {
     LogCheck(rex::system::kernel_state()->memory()->virtual_membase(), r31.u32, r3.s32);
   }
 #endif
+  if (skylanders::run::GatesOpen()) {
+    trapteamrecomp::elemental_gate::Check(rex::system::kernel_state()->memory()->virtual_membase(), r31.u32, r3);
+  }
   const bool nightmare_on = REXCVAR_GET(nightmare_from_start);
   const bool boost_on = REXCVAR_GET(cheat_traptanium_boost);
   const bool attribute_on = trapteamrecomp::attribute_cheats::AnyOn();
