@@ -26,6 +26,7 @@
 #include <rex/ppc/context.h>
 
 #include "hooks/frame_step_hook.h"
+#include "hooks/turn_step_hook.h"
 
 REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
@@ -57,5 +58,7 @@ void LowerFloor(const PPCRegister& f11, PPCRegister& f13) {
 void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13, PPCRegister& f0, PPCRegister& f12) {
   LowerFloor(f11, f13);
   // The game's own choice between the three, right after this.
-  trapteamrecomp::FrameStepSeconds(std::min(std::max(f0.f64, f13.f64), f12.f64));
+  const double seconds = std::min(std::max(f0.f64, f13.f64), f12.f64);
+  trapteamrecomp::FrameStepSeconds(seconds);
+  trapteamrecomp::TurnStepFrame(seconds);
 }
