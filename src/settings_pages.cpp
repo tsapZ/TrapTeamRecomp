@@ -351,13 +351,11 @@ SettingsPage FrameRatePage() {
        "How many pictures a second the game shows at most: more looks smoother. The game was made for 30 and keeps "
        "its normal speed above that.\n"
        "Best: as many as your screen can show (60, 144 ...). If your PC can't reach that, the game runs as fast as "
-       "it can.\n"
-       "In Midnight Museum it stays at 60: only then do the balls there roll right.",
+       "it can.",
        "Wie viele Bilder pro Sekunde das Spiel h\xC3\xB6" "chstens zeigt: Mehr wirkt fl\xC3\xBCssiger. Das Spiel ist "
        "f\xC3\xBCr 30 gemacht und l\xC3\xA4uft auch dar\xC3\xBC" "ber normal schnell.\n"
        "Am besten: so viele, wie dein Bildschirm zeigen kann (60, 144 ...). Schafft dein PC das nicht, l\xC3\xA4uft "
-       "das Spiel so schnell, wie er kann.\n"
-       "Im Mitternachts-Museum bleibt es bei 60: Nur so rollen die Kugeln dort richtig.",
+       "das Spiel so schnell, wie er kann.",
        {{"30", "30 (original)", "30 (original)"},
         {"60", "60", "60"},
         {"120", "120", "120"},
