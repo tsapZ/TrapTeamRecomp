@@ -18,11 +18,14 @@
 // A step then counts as the part of a 60th of a second the frame lasts, never as more than one: the rule of
 // frame_step_hook.cpp, which has the same switch. With a frame rate limit up to 60 (30, the default, too) nothing is touched.
 //
+// Dr. Krankcase's goo counts seconds that way too ("False clocks" below).
+//
 // The frame's time is the game's own (frame_time_hook.cpp), before slow motion: the scripts put that in themselves.
 
 #include "hooks/turn_step_hook.h"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -115,8 +118,10 @@ struct SetOp {
   uint32_t sign = 0;
   bool two = false;    // the expression has a right side
   bool sixty = false;  // which is a constant 60
+  float constant = 0;  // the right side, when it is a constant
   bool known = false;  // the expression was understood
   bool own = false;    // it sets something to itself plus or minus a value
+  bool adds = false;   // the same, or it does so with what a macro's parameter stands for
 };
 
 // Whether the text at `address` has `word` (in small letters) in it.
@@ -157,18 +162,25 @@ Side SideOf(uint8_t* base, uint32_t path_field) {
   return side;
 }
 
-// Whether two paths are the same variable or property of the same thing.
-bool SamePath(uint8_t* base, uint32_t a, uint32_t b) {
+// Whether two paths are the same variable or property of the same thing. `more`: `a` goes on for so many items.
+bool SamePath(uint8_t* base, uint32_t a, uint32_t b, uint32_t more = 0) {
   uint32_t n = 0, m = 0, as = 0, bs = 0;
-  if (!ReadU32(base, a + 8, n) || !ReadU32(base, b + 8, m) || !n || n != m || n > 16 || !ReadU32(base, a + 0x14, as) ||
+  if (!ReadU32(base, a + 8, n) || !ReadU32(base, b + 8, m) || !m || n != m + more || n > 16 || !ReadU32(base, a + 0x14, as) ||
       !ReadU32(base, b + 0x14, bs)) {
     return false;
   }
-  for (uint32_t i = 0; i < n; ++i) {
+  for (uint32_t i = 0; i < m; ++i) {
     uint32_t x = 0, y = 0;
     if (!ReadU32(base, as + 4 * i, x) || !ReadU32(base, bs + 4 * i, y) || x != y) return false;
   }
   return true;
+}
+
+// The number a side of an expression is, 0 when it is a variable. A constant has no path; its value is at +0x24.
+float Constant(uint8_t* base, uint32_t path_field) {
+  uint32_t side = 0, value = 0;
+  if (LastItem(base, path_field) || !ReadU32(base, path_field, side) || !ReadU32(base, side + 0x24, value)) return 0;
+  return value < 0x01000000 ? float(value) : std::bit_cast<float>(value);  // a small whole number or a float
 }
 
 SetOp Classify(uint8_t* base, uint32_t op, uint32_t target, uint32_t expression) {
@@ -187,9 +199,11 @@ SetOp Classify(uint8_t* base, uint32_t op, uint32_t target, uint32_t expression)
   out.two = right_path != 0;
   out.left = SideOf(base, expression + 8);
   if (out.two) out.right = SideOf(base, expression + 0x10);
-  uint32_t constant = 0;  // a constant has no path, its value is at +0x24
-  out.sixty = out.two && !out.right.item && ReadU32(base, right_path + 0x24, constant) && constant == 0x42700000;
+  if (out.two) out.constant = Constant(base, expression + 0x10);
+  out.sixty = out.constant == 60.0f;
   out.own = out.two && out.sign <= 1 && left_path && SamePath(base, target, left_path);
+  // 'Value'/{the variable it stands for} = 'Value' + X, in the macros that bring a value nearer to a target.
+  out.adds = out.own || (out.two && out.sign <= 1 && left_path && SamePath(base, target, left_path, 1));
   return out;
 }
 
@@ -260,6 +274,51 @@ struct Running {
   bool own = false;
 };
 Running g_set;
+
+// ---- False clocks ---------------------------------------------------------------------------------------------------------
+//
+// Some scripts count seconds without looking at a clock: in every frame they add Game Time Scale / 6000, a 60th of a second.
+// Read 2026-12-28 from the scripts of all levels and characters: only Dr. Krankcase's goo does (GooSplat, in his level and for
+// him in the trap): when a puddle gives its shock, and how soon the same one can be hurt again. What the boss fights change per
+// second goes through frame_step_hook.cpp, which gives "X * Game Time Scale" and "Game Time Scale / 60" the frame's time already,
+// so those two aren't followed here.
+// Always set-value ops right after one another: V = Game Time Scale / 6000, in one or two steps, then C = C plus or minus V.
+//
+// The step stays whole, and the op that adds it runs only in as many frames as there are 60ths of a second. In the others it is
+// left out, as if V were 0. So C goes through the very values it has at 60 FPS. Smaller steps wouldn't do that.
+// Nothing else in these scripts counts on C moving in every frame: they only ask whether it is past a time.
+
+// Whether a new 60th of a second begins in this frame. All these clocks step in the same frames.
+double g_sixtieths = 0.0;
+bool g_new_sixtieth = true;
+
+// What the set-value op before this one made of Game Time Scale: V, which is it divided by so much (0: nothing).
+struct Step {
+  uint32_t item = 0, name = 0;
+  float by = 0;
+};
+Step g_step;
+
+// Whether the op adds a 60th of a second to something, in a frame in which none begins.
+bool LeaveOut(const SetOp& op) {
+  const Step step = std::exchange(g_step, {});
+  if (!op.known) return false;
+  if (op.left.slow && op.sign == 3 && op.constant > 0 && !op.sixty) {
+    g_step = {op.target.item, op.target.name, op.constant};
+    return false;
+  }
+  if (step.by == 0) return false;
+  const auto is_step = [&](const Side& side) { return side.item == step.item && side.name == step.name; };
+  if (op.adds) {
+    return is_step(op.right) && std::abs(step.by - 6000.0f) < 0.5f && !g_new_sixtieth && REXCVAR_GET(fix_frame_steps) &&
+           REXCVAR_GET(frame_rate_limit) > 60;
+  }
+  // V = V / 60, V = V * 0.01
+  if ((op.sign == 2 || op.sign == 3) && op.constant > 0 && is_step(op.left) && is_step(op.target)) {
+    g_step = {step.item, step.name, op.sign == 3 ? step.by * op.constant : step.by / op.constant};
+  }
+  return false;
+}
 
 // ---- The turns --------------------------------------------------------------------------------------------------------------
 
@@ -405,6 +464,10 @@ namespace trapteamrecomp {
 void TurnStepFrame(double seconds) {
   ++g_frame;
   if (seconds > 0.0) g_seconds = seconds;
+  // A frame of a 60th or longer is one step, as in the game. What it has too much counts for the next, but never more than one.
+  g_sixtieths = std::min(g_sixtieths + std::max(seconds, 0.0) * 60.0, 2.0);
+  g_new_sixtieth = g_sixtieths >= 1.0;
+  if (g_new_sixtieth) g_sixtieths -= 1.0;
 }
 
 }  // namespace trapteamrecomp
@@ -418,7 +481,12 @@ REX_HOOK_RAW(sub_82284A08) {
   // Of an angle set to itself plus X, X alone is asked.
   g_set = {op.own ? HasTime(op.right) : HasTime(op), op.own};
   Remember(op.target, HasTime(op));
-  __imp__sub_82284A08(ctx, base);
+  if (LeaveOut(op)) {
+    // Safe: all the op does is find its target and set it (sub_822877A8). 0 is what it gives back when it finds no target.
+    ctx.r3.u64 = 0;
+  } else {
+    __imp__sub_82284A08(ctx, base);
+  }
   g_set = outer;
 }
 
