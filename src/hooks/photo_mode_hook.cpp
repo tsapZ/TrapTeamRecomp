@@ -14,6 +14,7 @@
 //   - Its display, all sprites (health, coins, prompts, names, fades): the list at +60 of [0x8284E968], drawn every frame by
 //     sub_822E9C88 with one call of sub_822E9110 for each. While the mode is open none is drawn.
 
+#include "hooks/free_camera_hook.h"
 #include "hooks/photo_marks_hook.h"
 #include "hooks/photo_mode_hook.h"
 #include "hooks/photo_walls_hook.h"
@@ -181,6 +182,8 @@ void NoteSceneCamera(uint8_t* base, uint32_t camera);  // player_place_hook.cpp
 REX_HOOK_RAW(sub_8230F3D8) {
   const uint32_t camera = ctx.r3.u32;
   __imp__sub_8230F3D8(ctx, base);  // from the scripts' camera every time: nothing of ours stays in it
+  // The free camera, also in the frame the photo mode starts from.
+  if (!g_active || !skylanders::PhotoModeOpen()) trapteamrecomp::TurnFreeCamera(ctx, base, camera);
   if (skylanders::PhotoModeOpen() && (g_active || (g_scene == Scene::kNone && Begin(base, camera))) && camera == g_camera) {
     Frame(ctx, base);
   }

@@ -101,6 +101,7 @@
 #include "portal/figure_catalog.h"
 #include "portal/figure_info.h"
 #include "portal/trap_villain.h"
+#include "portal_rex/free_camera.h"
 #include "portal_rex/portal_menu.h"
 
 namespace trapteamrecomp {
@@ -431,6 +432,7 @@ void Watch(rex::memory::Memory* memory) {
       last_error = error_key;
     }
     g_busy.store(!state.empty());
+    skylanders::free_camera::HoldForScene(!state.empty());
     std::optional<uint32_t> player;
     if (state == kNeedToyState || error_key.starts_with(kNeedsBreakKey) || defeated) player = 0;
     if (defeated) rest_seen = now;
