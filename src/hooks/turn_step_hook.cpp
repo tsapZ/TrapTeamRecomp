@@ -155,7 +155,9 @@ Side SideOf(uint8_t* base, uint32_t path_field) {
   side.timer = getter == kScriptTimer;
   side.time = getter == kFrameRateScale;
   side.slow = getter == kGameTimeScale;
-  for (const char* word : {"elapsed", "deltat", "delta time", "frame rate scale"}) {
+  // "Open Rotation" is no time, but its turns have to stay whole just as well: the closet doors the enemies come out of
+  // (challenge level 072) open and close in 18 counted frames of 5.5 degrees each.
+  for (const char* word : {"elapsed", "deltat", "delta time", "frame rate scale", "open rotation"}) {
     side.time |= Has(base, side.item + 8, word) || Has(base, side.item + 0x1C, word);
   }
   side.moment = Has(base, side.item + 8, "time") || Has(base, side.item + 0x1C, "time");

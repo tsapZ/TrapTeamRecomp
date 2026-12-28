@@ -14,11 +14,14 @@
 // limit is the most frames a second the game can get). The 0.5 itself is left alone: other code loads
 // it too.
 //
-// The time that comes out is handed to frame_step_hook.cpp (steps the scripts take once per frame).
+// The time that comes out is handed to frame_step_hook.cpp and turn_step_hook.cpp (steps the scripts take once per frame).
+// sub_82291130 has seven callers, most of them updates that run in every frame. For the turns a frame begins only where the
+// scripts are about to run: sub_821E9788 asks for the time first and then runs them, when its r4 isn't 0.
 
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <utility>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -30,7 +33,12 @@
 
 REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
+REX_EXTERN(__imp__sub_821E9788);
+
 namespace {
+
+// The next frame time asked for is the scripts'. The game's thread only.
+bool g_scripts_next = false;
 
 void LowerFloor(const PPCRegister& f11, PPCRegister& f13) {
   constexpr int32_t kGameFloorRate = 120;  // the game's own lower bound: half of a 1/60 s frame
@@ -60,5 +68,13 @@ void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13, PPCRegister& f0, PPC
   // The game's own choice between the three, right after this.
   const double seconds = std::min(std::max(f0.f64, f13.f64), f12.f64);
   trapteamrecomp::FrameStepSeconds(seconds);
-  trapteamrecomp::TurnStepFrame(seconds);
+  if (std::exchange(g_scripts_next, false)) trapteamrecomp::TurnStepFrame(seconds);
+}
+
+// The level's update (a virtual function, called from sub_823A32E0 once per frame). Only looks: which of the calls of
+// sub_82291130 is the one before the scripts.
+REX_HOOK_RAW(sub_821E9788) {
+  g_scripts_next = ctx.r4.u32 != 0;
+  __imp__sub_821E9788(ctx, base);
+  g_scripts_next = false;
 }
