@@ -51,8 +51,7 @@ registers = ["r1"]
 # (cheat_traptanium_boost) and "On Hurt - Player On Hurt"'s crit and elemental zone checks
 # (src/hooks/attribute_cheats_hook.cpp: cheat_always_crit, cheat_elemental_power), and the magic
 # moment's waits ("mmsky4 - show minion - update": time > mm seq data.timer) once the intro ran
-# figure_intro_seconds (src/hooks/figure_intro_hook.cpp), and the elemental gates' two checks
-# (src/hooks/elemental_gate_hook.cpp, run_gates_open), all off by default; r3 is read only by
+# figure_intro_seconds (src/hooks/figure_intro_hook.cpp), all off by default; r3 is read only by
 # the compare right after. src/hooks/seller_hook.cpp hooks the whole function for the shop character
 # in the hub (a Soul Gem run with run_shop and run_seller, off by default): the number of the next op
 # at 0x8284E2F4 is put back or moved on by +0x1A for four checks of his script. The same store the
