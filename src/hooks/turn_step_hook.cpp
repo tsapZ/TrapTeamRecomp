@@ -31,6 +31,7 @@
 #include <iterator>
 #include <memory>
 #include <unordered_map>
+#include <utility>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -124,8 +125,9 @@ bool Has(uint8_t* base, uint32_t address, const char* word) {
   if (!ReadU32(base, address, string)) return false;
   string &= ~1u;  // the tag bit
   char text[48] = {};
+  const uint8_t* const whole = Readable(base, string, sizeof(text));  // one look at the memory for nearly every name
   for (uint32_t i = 0; i + 1 < sizeof(text); ++i) {
-    const uint8_t* p = Readable(base, string + i, 1);
+    const uint8_t* p = whole ? whole + i : Readable(base, string + i, 1);
     if (!p || !*p) break;
     text[i] = char(std::tolower(*p));
   }
@@ -191,15 +193,19 @@ SetOp Classify(uint8_t* base, uint32_t op, uint32_t target, uint32_t expression)
   return out;
 }
 
-// Thousands of set-value ops run in a frame, so each is looked at once: direct-mapped, with its two pointers to tell another
-// level's op at the same address.
+// Thousands of set-value ops run in a frame, so each is looked at once, with its two pointers to tell another level's op at the
+// same address. Four places a row, the newest first: with one, two ops of the same frame would push each other out in every frame.
 const SetOp& Look(uint8_t* base, uint32_t op) {
-  constexpr uint32_t kSlots = 16384;  // the index below is the hash's top 14 bits
+  constexpr uint32_t kSlots = 16384, kWays = 4;  // the index below is the hash's top 14 bits
   static std::unique_ptr<SetOp[]> table(new SetOp[kSlots]());
   const uint32_t target = load_and_swap<uint32_t>(base + op + 0x1C), expression = load_and_swap<uint32_t>(base + op + 0x20);
-  SetOp& slot = table[(op * 2654435761u) >> 18];
-  if (slot.op != op || slot.target_path != target || slot.expression != expression) slot = Classify(base, op, target, expression);
-  return slot;
+  SetOp* const row = &table[((op * 2654435761u) >> 18) & ~(kWays - 1)];
+  for (uint32_t i = 0; i < kWays; ++i) {
+    if (row[i].op == op && row[i].target_path == target && row[i].expression == expression) return row[i];
+  }
+  for (uint32_t i = kWays - 1; i; --i) row[i] = row[i - 1];
+  row[0] = Classify(base, op, target, expression);
+  return row[0];
 }
 
 // The variables that have the time in them now, by address, with their names. Few do, so a table of bits answers for nearly all.
@@ -282,6 +288,7 @@ struct Thing {
   bool steady[6] = {};        // whether that one was a step
   uint32_t changed[3] = {};   // the frame in which something else was found to have set the angle
   Angles left;                // the angles the last turn left
+  double owed[3] = {};        // what a turn left out to stop at 0 degrees, for the next one
   // log_turn_steps
   std::chrono::steady_clock::time_point since{};
   double degrees[6] = {};
@@ -363,7 +370,20 @@ void Turn(PPCContext& ctx, uint8_t* base, int axis, bool relative, GuestFunction
     thing.turned[kind] = g_frame;
   }
   const bool scaled = thing.steady[kind] && std::abs(step) < 45.0;
-  const double turned = scaled ? step * factor : step;
+  double turned = scaled ? step * factor : step;
+  if (scaled && factor != 1.0) {
+    // Whole steps come by 0 degrees exactly when they divide the circle, and a script may wait for that (Trap Team's
+    // "Round 2" banner goes away at 0). Parts of a step stop there too; the rest is added to the next one.
+    turned += std::exchange(thing.owed[axis], 0.0);
+    const double at = before.at[axis], to = at + turned;
+    if (at > 0.0 && at < 360.0 && (to > 360.0 || to < 0.0) && std::abs(std::remainder(360.0, step)) < 0.001) {
+      const double end = to < 0.0 ? 0.0 : 360.0;
+      thing.owed[axis] = to - end;
+      turned = end - at;
+    }
+  } else {
+    thing.owed[axis] = 0.0;
+  }
   store_and_swap<float>(base + scratch, scaled && factor != 1.0 ? float(relative ? turned : before.at[axis] + turned) : value);
 
   ctx.r3.u64 = scratch;
