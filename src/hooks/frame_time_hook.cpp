@@ -33,8 +33,6 @@
 
 REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
-REX_EXTERN(__imp__sub_821E9788);
-
 namespace {
 
 // The next frame time asked for is the scripts'. The game's thread only.
@@ -71,10 +69,6 @@ void FrameTimeFloorHook(PPCRegister& f11, PPCRegister& f13, PPCRegister& f0, PPC
   if (std::exchange(g_scripts_next, false)) trapteamrecomp::TurnStepFrame(seconds);
 }
 
-// The level's update (a virtual function, called from sub_823A32E0 once per frame). Only looks: which of the calls of
-// sub_82291130 is the one before the scripts.
-REX_HOOK_RAW(sub_821E9788) {
-  g_scripts_next = ctx.r4.u32 != 0;
-  __imp__sub_821E9788(ctx, base);
-  g_scripts_next = false;
-}
+// In the level's update (sub_821E9788, called from sub_823A32E0 once per frame), right before the call of sub_82291130 that
+// comes ahead of the scripts: that one begins a frame for the turns.
+void ScriptsNextHook() { g_scripts_next = true; }
