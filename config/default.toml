@@ -344,6 +344,16 @@ address = 0x82271BEC
 name = "BallPullHook"
 registers = ["r29", "r30", "r1", "f13"]
 
+# sub_82299F58 gives a free body the push of a character that walks against it. At 0x8229A694 the most the push may be is
+# made (f9 = the character's strength x the frame time, f13), at 0x8229A6A4 it is used. The step of a frame falls into two
+# such pushes at 30 FPS and into one at 60 and above, so balls were pushed half as hard there (Core of Light #230). Found
+# 2026-12-28 with a log of every push. src/hooks/ball_pull_hook.cpp doubles the limit from 60 FPS on, in the levels with ball
+# puzzles only. Safe: f9 is only read by the fneg at 0x8229A6A4 and nothing branches in between.
+[[midasm_hook]]
+address = 0x8229A69C
+name = "BallPushHook"
+registers = ["f9", "f13"]
+
 # sub_822DFF08 (no entry needed, REX_HOOK_RAW in src/hooks/photo_marks_hook.cpp) puts one actor's model (r4) into the frame's
 # lists of what to draw; sub_822E07F0 calls it for every actor in the scene. The symbols over characters and things are such
 # actors, with models from Content/Models/UI/, and the photo mode leaves them out: the hook returns at once for them. Found
