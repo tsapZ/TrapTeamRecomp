@@ -69,6 +69,13 @@ address = 0x82291174
 name = "FrameTimeFloorHook"
 registers = ["f11", "f13", "f0", "f12"]
 
+# sub_821E9788, the level's update once per frame: the way to its call of sub_82291130 (at 0x821E97E0), taken only when it is about to run
+# the scripts. Only a mark, for the turns of turn_step_hook.cpp (which frame a turn belongs to). Found 2026-12-28 from the callers of
+# sub_82291130.
+[[midasm_hook]]
+address = 0x821E97D8
+name = "ScriptsNextHook"
+
 [[midasm_hook]]
 address = 0x82285CE0
 name = "NightmareCheckHook"

@@ -37,7 +37,7 @@
 #include "script_objects.h"
 
 REXCVAR_DEFINE_BOOL(fix_frame_steps, true, "Game",
-                    "The boss fights' columns, rings and turns are as fast at any frame rate (the game moves them by a fixed step per frame)");
+                    "Blades, gears and other things the levels turn or move a little in every frame are as fast at any frame rate as at 60 FPS");
 // For test runs: how far a column and a ring get in a second, twice a second.
 REXCVAR_DEFINE_BOOL(log_frame_steps, false, "Debug", "Log how fast the boss fights' columns, rings and turns are, twice a second");
 
