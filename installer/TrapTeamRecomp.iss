@@ -1,5 +1,5 @@
 #define MyAppName "Trap Team Recompiled"
-#define MyAppVersion "0.12.0-beta.3"
+#define MyAppVersion "0.12.0-beta.5"
 #define MyAppExeName "trapteamrecompiled.exe"
 
 [Setup]

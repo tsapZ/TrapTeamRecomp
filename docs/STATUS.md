@@ -10,12 +10,12 @@ Updated at the end of every session. Only record what a build actually did.
 | Game data | disc extracted into `rom/` (2124 files), `default.xex` hash pinned |
 | SDK | our fork `tsapZ/rexglue-sdk`, branch `skylanders`, shared with the other games |
 | Codegen | runs; 14 function starts the analyzer put one instruction late are registered in `config/default.toml` before anything calls them |
-| Boot | ✅ to the title screen on the first try: the copyright screen, the Activision and Toys for Bob logo movies, then "Drücke A zum Starten" (German by language "auto") |
-| Menus | ✅ autosave notice, save slot, difficulty, "Spiel wählen" (Story); Start skips the opening movie |
+| Boot | to the title screen on the first try: the copyright screen, the Activision and Toys for Bob logo movies, then "Drücke A zum Starten" (German by language "auto") |
+| Menus | autosave notice, save slot, difficulty, "Spiel wählen" (Story); Start skips the opening movie |
 | Logo movies | skipped (`skip_intro`, on): the title screen after about 15 s; the opening movie optional (`skip_opening_movie`, off) |
-| In-game | ✅ Chapter 1 (Sprudelquell) loads, the pause menu opens, the cutscene plays |
-| Portal | ✅ emulated: the game asks "Spieler 1: Setze einen Skylander auf das Traptanium-Portal", a Spyro's Adventure figure put on by script (Chop Chop) gets its intro and plays with the HUD |
-| Portal menu | ✅ opens by itself at the game's "Setze einen Skylander" prompt (for the first player without a Skylander) and shows the cards of the game's collection screens for every Skylander, Mini, trap and magic item, each figure's own variant where the game has one; titles and text in the game's own fonts, the element symbols (Light and Dark too) and the gold coin from the game; the details view shows the hat (its name in the menu's language, icon and bonuses with the stats screen's symbols) and every Skylander's upgrade tree with the game's pictures and prices, magic items have their German names |
+| In-game | Chapter 1 (Sprudelquell) loads, the pause menu opens, the cutscene plays |
+| Portal | emulated: the game asks "Spieler 1: Setze einen Skylander auf das Traptanium-Portal", a Spyro's Adventure figure put on by script (Chop Chop) gets its intro and plays with the HUD |
+| Portal menu | opens by itself at the game's "Setze einen Skylander" prompt (for the first player without a Skylander) and shows the cards of the game's collection screens for every Skylander, Mini, trap and magic item, each figure's own variant where the game has one; titles and text in the game's own fonts, the element symbols (Light and Dark too) and the gold coin from the game; the details view shows the hat (its name in the menu's language, icon and bonuses with the stats screen's symbols) and every Skylander's upgrade tree with the game's pictures and prices, magic items have their German names |
 
 ## 2026-10-21: session log
 
@@ -982,3 +982,7 @@ above and docs/roadmap.md.
 ## 2026-12-27: shared libraries
 
 - Game mode switches with random Soul Gems and Adventure Packs, photo mode in all six games, safer figure saves
+
+## 2026-12-29: shared libraries
+
+- Our menus in ten more languages, the rules of a run are chosen before it starts, Spyro shadows without blocks, the balls of Midnight Museum roll as on the console
