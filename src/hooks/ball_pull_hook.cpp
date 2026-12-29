@@ -16,6 +16,13 @@
 // list. All 32 story and hub levels were read for others (2026-12-27): what else adds less than 3 feet a second is no
 // pull on a ball, so it stays as it is: the player's copter in Level_312 adds 0.25 sideways to a velocity it sets anew,
 // a boat and a raft (304, 309) sink with 0.5 while they are destroyed.
+//
+// The push of a Skylander who walks against a ball depends on the frame rate as well. The physics engine gives one push of
+// at most strength x frame time for every piece of the walk's step, and measured in Midnight Museum (2026-12-28, three
+// times each) the step falls into two pieces at the console's 30 FPS, but mostly into one at 60 and above. So the most a
+// Skylander can push was half of the console's, and up a ramp, where the ball's weight takes most of it, the ball gained
+// speed 2.5 to 3 times slower. BallPushHook gives the missing second push back: with it the ball gets 7.2 to 7.8 feet a
+// second up the ramp at 30, 60, 120, 165 and 240 FPS, without it mostly 3.2 to 3.9 above 30.
 
 #include "hooks/ball_pull_hook.h"
 
@@ -35,6 +42,8 @@
 
 REXCVAR_DEFINE_BOOL(fix_ball_pull, true, "Game",
                     "Pull the balls of the ball puzzles as hard at any frame rate as at 60 FPS (the game adds the pull once per frame)");
+REXCVAR_DEFINE_BOOL(fix_ball_push, true, "Game",
+                    "Let a Skylander push the balls of the ball puzzles as hard at any frame rate as at the console's 30 FPS");
 // For test runs: how much a second each pull adds and how fast its ball is, once a second.
 REXCVAR_DEFINE_BOOL(log_ball_pull, false, "Debug", "Log the pull on the ball puzzles' balls once a second");
 
@@ -99,6 +108,15 @@ void BallPullLevel(const std::string& level) {
 }
 
 }  // namespace trapteamrecomp
+
+// In sub_82299F58, where a character's push on a free body gets its limit: f9 the most it may be (strength x frame time),
+// f13 the frame time in seconds. The push itself stays what the difference in speed asks for.
+void BallPushHook(PPCRegister& f9, PPCRegister& f13) {
+  if (!g_level || !REXCVAR_GET(fix_ball_push)) return;
+  const double seconds = f13.f64;
+  if (!(seconds > 0.0)) return;
+  f9.f64 = double(float(f9.f64 * std::clamp(1.0 / (30.0 * seconds), 1.0, 2.0)));
+}
 
 // In sub_82271B00, the displace op, before the length is turned into metres: r29 the property it changes, r30 the op,
 // r1 its stack (+80 the reference to the value), f13 the length in feet.

@@ -395,6 +395,7 @@ SettingsPage GamePage() {
   }
   language.restart = true;
   page.settings.push_back(language);
+  page.settings.push_back(skylanders::MenuLanguageSetting());  // our menus in French also without a French disc
   Setting intro{"skip_intro", "Skip logos", "Logos \xC3\xBC" "berspringen",
                 "Skips the Activision and Toys for Bob logo videos at start-up.",
                 "\xC3\x9C" "berspringt die Logo-Videos von Activision und Toys for Bob beim Start."};
