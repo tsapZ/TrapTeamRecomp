@@ -364,13 +364,14 @@ registers = ["f9", "f13"]
 # sub_8231A818 is the update of the water around the players (CWaterSimulation, the object in r3, called once per picture
 # from sub_82304350): it puts the new rings in and hands the shader one step of 0.03 s (0x820EB504), right for 30 FPS only,
 # so the rings ran faster the more pictures there were (TrapTeamRecomp #43). Found 2026-12-29 from the class's table and the
-# names of its rings ("waterRipple", 0x82126E94). src/hooks/water_ripple_hook.cpp lets it run 30 times a second and leaves
-# the function at once for the pictures in between. Safe: it is the function's first instruction, nothing is saved yet, the
-# caller doesn't look at an answer, and new rings wait in the object's own list for the next step.
+# names of its rings ("waterRipple", 0x82126E94). src/hooks/water_ripple_hook.cpp lets the step run 30 times a second. At
+# 0x8231A984 the function has just put this picture's new rings into the object's own list; the pictures in between go on at
+# 0x8231AD08 from there, behind the step. Safe: that is the function's own end (the clear mark, the release of the scene's
+# list in r24, the registers back), it needs only r24 and r31, both set by then, and the list is cut off at 100 rings.
 [[midasm_hook]]
-address = 0x8231A818
+address = 0x8231A984
 name = "WaterRippleHook"
-return_on_true = true
+jump_address_on_true = 0x8231AD08
 
 # sub_8244EAB0 draws one render pass (r4, an igRenderPass, its name at +8): the walk over the pass list (sub_82439438) calls it
 # for every pass, through the table at 0x8215EAEC. Of the four passes that keep the water's rings, the step, the new rings and

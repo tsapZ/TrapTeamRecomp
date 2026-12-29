@@ -6,9 +6,10 @@
 // spread twice as fast and are gone in half the time, at 120 four times.
 //
 // A shorter step per picture is no way out: 8 bits would round it away, and the blur would still wipe the rings out as often
-// as there are pictures. So the waves move on 30 times a second. In the pictures between, the update and the first three
-// passes are left out, and the texture stays as it is; the normals are made again from it. New rings wait in the game's own
-// list until the next step. At 30 FPS and below nothing changes.
+// as there are pictures. So the waves move on 30 times a second. In the pictures between, the update's step and the first
+// three passes are left out, and the texture stays as it is; the normals are made again from it. New rings are collected in
+// every picture (a foot reports one only every so often, in a single picture) and wait in the game's own list until the next
+// step. At 30 FPS and below nothing changes.
 
 #include <algorithm>
 #include <atomic>
@@ -58,7 +59,7 @@ bool MovesTheWaves(const char* name) {
 
 }  // namespace
 
-// The start of CWaterSimulation's update: true leaves the update out.
+// Inside CWaterSimulation's update, behind the collecting of the new rings: true leaves the step out.
 bool WaterRippleHook() {
   const bool between = REXCVAR_GET(fix_water_ripples) && !StepNow();
   g_between.store(between, std::memory_order_relaxed);
