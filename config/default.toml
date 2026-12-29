@@ -360,3 +360,15 @@ registers = ["f9", "f13"]
 # 2026-12-26 from the scene's list of actors (sceneState _actorList, [0x8284E968] +0x34): the only code that draws from it.
 # Safe: the function itself leaves without drawing for a see-through actor or a full list, its callers don't look at an
 # answer, and it changes nothing in the actor.
+
+# sub_8231A818 is the update of the water around the players (CWaterSimulation, the object in r3, called once per picture
+# from sub_82304350): it puts the new rings in and hands the shader one step of 0.03 s (0x820EB504), right for 30 FPS only,
+# so the rings ran faster the more pictures there were (TrapTeamRecomp #43). Found 2026-12-29 from the class's table and the
+# names of its rings ("waterRipple", 0x82126E94). src/hooks/water_ripple_hook.cpp lets it run 30 times a second and leaves
+# the function at once for the pictures in between. Safe: it is the function's first instruction, nothing is saved yet, the
+# caller doesn't look at an answer, and what the update would hide or clear the hook does itself.
+[[midasm_hook]]
+address = 0x8231A818
+name = "WaterRippleHook"
+registers = ["r3"]
+return_on_true = true
