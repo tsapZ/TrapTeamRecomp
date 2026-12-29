@@ -332,6 +332,19 @@ name = "PhysicsRestStackHook"
 registers = ["r1"]
 jump_address_on_true = 0x8266D460
 
+# 0x8228511C is where a running slide of a value (the scripts' "slide value") ends because somebody else changed the value by more
+# than 0.0001. At a high frame rate (146 FPS for a long slide, 46 for a short one) a slide back begins with less, so the slide before it went on, set its
+# target once more, and the new one ended: the blocks in the wall of Giants' Drill-X level stood still (Core of Light #367).
+# r31 = the slide, f13 = the value now. Found 2026-12-29 from a run at 140 FPS and the function's code. src/hooks/slide_hook.cpp
+# ends the older slide when a newer one of the same value wrote exactly this value. Safe: only reached when the value isn't the
+# slide's own any more, it takes the branch the game takes for any larger change, and nothing happens with a frame rate limit
+# up to 30.
+[[midasm_hook]]
+address = 0x8228511C
+name = "SlideHandoverHook"
+registers = ["r31", "f13"]
+jump_address_on_true = 0x82285260
+
 # sub_82271B00 runs a script's displace: a length, a heading and a pitch, added to a place or to a velocity, without any
 # time. The ball puzzles' holes and magnets do that to their balls in every frame, so the balls were pulled harder the more
 # frames there were (Core of Light #230). At 0x82271BEC the length in feet (f13) is about to be turned into metres; r29 is
