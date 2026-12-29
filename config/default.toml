@@ -366,9 +366,20 @@ registers = ["f9", "f13"]
 # so the rings ran faster the more pictures there were (TrapTeamRecomp #43). Found 2026-12-29 from the class's table and the
 # names of its rings ("waterRipple", 0x82126E94). src/hooks/water_ripple_hook.cpp lets it run 30 times a second and leaves
 # the function at once for the pictures in between. Safe: it is the function's first instruction, nothing is saved yet, the
-# caller doesn't look at an answer, and what the update would hide or clear the hook does itself.
+# caller doesn't look at an answer, and new rings wait in the object's own list for the next step.
 [[midasm_hook]]
 address = 0x8231A818
 name = "WaterRippleHook"
-registers = ["r3"]
+return_on_true = true
+
+# sub_8244EAB0 draws one render pass (r4, an igRenderPass, its name at +8): the walk over the pass list (sub_82439438) calls it
+# for every pass, through the table at 0x8215EAEC. Of the four passes that keep the water's rings, the step, the new rings and
+# the blur are left out in the pictures between two steps, or the blur alone would wipe the rings out within a few pictures
+# (TrapTeamRecomp #43). Found 2026-12-29 by reading the pass list of the running game. Safe: the call only hands the pass on to
+# its own drawing, the walk doesn't look at an answer, and the textures those passes would write are kept from picture to
+# picture anyway (each step starts from the last one's).
+[[midasm_hook]]
+address = 0x8244EAB0
+name = "WaterPassHook"
+registers = ["r4"]
 return_on_true = true
