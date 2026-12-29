@@ -13,6 +13,7 @@
 #include "portal/picture_preset.h"
 #include "portal_rex/button_prompts.h"
 #include "portal_rex/discord_presence.h"
+#include "portal_rex/free_camera_page.h"
 #include "portal_rex/player_menu.h"
 #include "portal_rex/settings_schema.h"
 #include "portal_rex/shared_progress_play.h"
@@ -730,7 +731,8 @@ SettingsPage ExtrasPage() {
 }
 
 std::vector<SettingsPage> BuildSettingsPages(std::function<void()> open_all_settings) {
-  std::vector<SettingsPage> pages = {GraphicsPage(), FrameRatePage(), GamePage(), PortalPage(),
+  std::vector<SettingsPage> pages = {GraphicsPage(), FrameRatePage(), GamePage(),
+                                     skylanders::free_camera::CameraPage(), PortalPage(),
                                      ControlsPage(), ExtrasPage(), skylanders::ModsPage("trapteam")};
   SettingsPage advanced{"Advanced", "Erweitert", {}};
   Setting all;

@@ -10,8 +10,8 @@
 // its figure's folder, "467_Void" for Enigma, and is referenced from everywhere (about 100 times; its parts and the
 // folder's templates 9 at most). Found 2026-12-16 with a push of three units into each place that moved with him.
 //
-// Reads only. The place goes to the photo mode too, which stays around him (photo_walls_hook.cpp); the rest only while the wheel
-// or the small preview is on.
+// Reads only. The place goes to the photo mode too, which stays around him (photo_walls_hook.cpp), and to the free camera
+// while it is on; the rest only while the wheel or the small preview is on.
 
 #include <cstdint>
 #include <string_view>
@@ -20,8 +20,10 @@
 #include <rex/memory/utils.h>
 #include <rex/ppc/context.h>
 
+#include "hooks/free_camera_hook.h"
 #include "hooks/photo_walls_hook.h"
 #include "hooks/seller_hook.h"
+#include "portal_rex/free_camera.h"
 #include "portal_rex/player_places.h"
 
 namespace {
@@ -77,6 +79,7 @@ void NoteActorPlace(uint8_t* base, uint32_t object) {
       const float x = LoadFloat(base, object + kPlace), y = LoadFloat(base, object + kPlace + 4),
                   z = LoadFloat(base, object + kPlace + 8);
       trapteamrecomp::NotePhotoFigure(object, x, y, z);
+      if (skylanders::free_camera::Wanted()) trapteamrecomp::NoteSkylander(name, x, y, z);
       if (skylanders::PlayerPlacesWanted()) skylanders::NoteFigurePlace(name, x, y + kOverHead, z);
     }
   }

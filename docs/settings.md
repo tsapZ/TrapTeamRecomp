@@ -67,6 +67,20 @@ which card you have.
 | **Volume** | Off ... **100 %** | How loud the game is, heard while you change it.<br>Windows' own volume stays as it is. |
 | **Sound output**<br><sub>Next start</sub> | Automatic / **Stereo** | Stereo (recommended): you hear every voice with headphones or two speakers, whatever Windows is set to.<br>Automatic: surround sound, for real surround speakers that are set up in Windows. |
 
+## Camera
+
+| Setting | Choices (**bold** = how it starts) | What it does |
+|---|---|---|
+| **Free camera (experimental)** | On / **Off** | More cameras besides the game's own: pick one below. When the game shows something itself, it takes its camera back.<br>This is new and only tried in the first levels: if the camera gets stuck, switch it off here, and please report where. |
+| **Camera** | The game's / **Third person** / Turned | Third person: behind your Skylander, turning with it.<br>Turned: you turn it with the right stick (or the right mouse button), and it keeps its direction while you walk. |
+| **Field of view** | Original / 60° / 70° / 80° / 90° / **100°** / 110° / 120° / 130° | How much you see at once with the added cameras. Higher shows more to the sides. The game's own camera stays as it is. |
+| **Turning speed** | 0.5x / 0.75x / **1x** / 1.25x / 1.5x / 2x | How fast the right stick turns the camera. |
+| **Invert left / right** | On / **Off** | Right on the right stick (or the mouse) turns the camera the other way. |
+| **Invert up / down** | On / **Off** | Up on the right stick (or the mouse) turns the camera the other way. |
+| **Mouse look** | **On** / Off | Hold the right mouse button and move the mouse to turn the camera. |
+| **Third person: distance** | 6 / 8 / **10** / 12 / 15 / 20 | How far the third-person camera stays behind your Skylander. |
+| **Third person: camera angle** | 0° / 10° / 15° / **20°** / 25° / 30° / 40° | How far the third-person camera looks down at your Skylander, in degrees. |
+
 ## Portal
 
 | Setting | Choices (**bold** = how it starts) | What it does |
