@@ -982,3 +982,7 @@ above and docs/roadmap.md.
 ## 2026-12-27: shared libraries
 
 - Game mode switches with random Soul Gems and Adventure Packs, photo mode in all six games, safer figure saves
+
+## 2026-12-29: shared libraries
+
+- Our menus in ten more languages, the rules of a run are chosen before it starts, Spyro shadows without blocks, the balls of Midnight Museum roll as on the console
