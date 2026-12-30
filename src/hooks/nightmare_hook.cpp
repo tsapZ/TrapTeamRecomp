@@ -31,6 +31,8 @@
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 
 #include <rex/cvar.h>
@@ -41,6 +43,7 @@
 #include <rex/system/kernel_state.h>
 
 #include "attribute_cheats_hook.h"
+#include "dev/where.h"
 #include "figure_intro_hook.h"
 #include "script_objects.h"
 
@@ -69,6 +72,11 @@ REXCVAR_DEFINE_BOOL(nightmare_from_start, false, "Game",
 // false, > 0 true), so a press skips every scene and line; nothing is skipped without a press, and
 // the scene's own data stays as it is. (The developer switch alone doesn't do: its check only runs
 // behind the flag.)
+// Not in the levels of kOwnRuleLevels: there a scene the game never lets anyone skip has to play to its end,
+// or the level has no way on. In The Future of Skylands (Level_326_SciFi) the movable laser cannon did nothing
+// any more after the scene in which the two tractor beams grab the truck was skipped (TrapTeamRecomp #45, a
+// player's report: our skip ten seconds before, and the cannon works when the scene plays). A talk's lines
+// can still be skipped one by one there, and the scenes the game lets one skip stay skippable.
 REXCVAR_DEFINE_BOOL(skip_talks, false, "Game",
                     "Every cutscene and talk can be skipped, also those the game only lets you skip "
                     "on a replay");
@@ -81,6 +89,17 @@ namespace {
 using trapteamrecomp::script::LastItem;
 using trapteamrecomp::script::NameIs;
 using trapteamrecomp::script::ReadU32;
+
+constexpr std::string_view kOwnRuleLevels[] = {"Level_326_SciFi"};
+
+// Asked only at a cutscene's skip check, which comes after a player's press.
+bool SceneKeepsItsRule() {
+  const std::string level = skylanders::dev::CurrentLevel();
+  for (const std::string_view name : kOwnRuleLevels) {
+    if (level == name) return true;
+  }
+  return false;
+}
 
 bool IsNightmareCheck(uint8_t* base, uint32_t op) {
   // The op and its right side the game has just read (no check needed, and this runs for every
@@ -247,6 +266,7 @@ void NightmareCheckHook(PPCRegister& r3, PPCRegister& r31) {
     }
     if (entry.skippable) {
       const uint64_t skippable = (entry.skippable & 0xFF) == 4 ? 1 : 0;  // > 0 true, == 0 false
+      const bool own_rule = (entry.skippable & 0x100) && r3.u64 != skippable && SceneKeepsItsRule();
       if (entry.skippable & 0x100) {
         // Read after a player's press; at most a line every 2 seconds, in case a scene asks on more
         // frames.
@@ -257,7 +277,9 @@ void NightmareCheckHook(PPCRegister& r3, PPCRegister& r31) {
         if (now - last_ms.load() >= 2000) {
           last_ms.store(now);
           REXLOG_INFO("Skip talks: a cutscene's skip check ({})",
-                      r3.u64 == skippable ? "the game allows it anyway" : "the game alone wouldn't");
+                      r3.u64 == skippable ? "the game allows it anyway"
+                      : own_rule          ? "it has to play to its end in this level"
+                                          : "the game alone wouldn't");
         }
       } else {
         static bool logged_skip = false;
@@ -266,7 +288,7 @@ void NightmareCheckHook(PPCRegister& r3, PPCRegister& r31) {
           REXLOG_INFO("Skip talks: a talk's lines can be skipped");
         }
       }
-      r3.u64 = skippable;
+      if (!own_rule) r3.u64 = skippable;
       return;
     }
   }
