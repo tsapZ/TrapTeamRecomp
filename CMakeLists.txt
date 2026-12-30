@@ -94,6 +94,7 @@ set(TRAPTEAMRECOMP_SOURCES
     src/hooks/ultrawide_hook.cpp
     src/hooks/script_cheats_hook.cpp
     src/hooks/soul_gem_hook.cpp
+    src/hooks/speaker_codec_hook.cpp
     src/hooks/water_ripple_hook.cpp
     src/hooks/where_hook.cpp
     src/hooks/player_place_hook.cpp
