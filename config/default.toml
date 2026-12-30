@@ -386,6 +386,16 @@ address = 0x8231A984
 name = "WaterRippleHook"
 jump_address_on_true = 0x8231AD08
 
+# sub_821FBC20 packs one sample for the portal's speaker (G.726, r3 = the packer's state, +4 the bits a sample gets,
+# 2 to 5). With other bits its tables' places are empty and it reads address 0: a player's game closed there
+# (0.12.0-beta.4, 2026-12-28, once). src/hooks/speaker_codec_hook.cpp gives such a sample the code 0. Safe: at the
+# function's first instruction nothing is on the stack yet, and the caller (sub_821FBF48) only stores the code.
+[[midasm_hook]]
+address = 0x821FBC20
+name = "SpeakerCodecHook"
+registers = ["r3"]
+return_on_true = true
+
 # sub_8244EAB0 draws one render pass (r4, an igRenderPass, its name at +8): the walk over the pass list (sub_82439438) calls it
 # for every pass, through the table at 0x8215EAEC. Of the four passes that keep the water's rings, the step, the new rings and
 # the blur are left out in the pictures between two steps, or the blur alone would wipe the rings out within a few pictures
