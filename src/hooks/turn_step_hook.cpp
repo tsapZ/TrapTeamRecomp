@@ -14,6 +14,7 @@
 //   - that angle is still what the last step left. Some scripts attach a thing to another one in every frame (which gives it
 //     that one's angles) and then turn it by an offset: that is no step, and the angle has changed in between
 //   - X is less than 45 degrees
+//     (but see "Turned back" below)
 //   - X doesn't have the frame's time in it already ("Which amounts know the time" below)
 // A step then counts as the part of a 60th of a second the frame lasts, never as more than one: the rule of
 // frame_step_hook.cpp, which has the same switch. With a frame rate limit up to 60 (30, the default, too) nothing is touched.
@@ -400,6 +401,17 @@ double FrameFactor() {
   return steps >= 0.95 ? 1.0 : std::max(steps, 0.01);
 }
 
+// Turned back: some scripts turn a thing by X and right after it the things that hang on it by minus X, so that they stay as they
+// are (the wheels with platforms in The Ultimate Weapon, #47). What carries them has changed their angle in between, so they are no
+// steps by the rule above. Whole turns against parts of one would tip them over a little more in every frame. They get exactly what
+// the thing before them was turned by, the other way round.
+struct Carrier {
+  uint32_t frame = 0;
+  int kind = 0;
+  double step = 0, turned = 0;  // what the script asked for, and what it got
+};
+Carrier g_carrier;
+
 // Whether the scripts have to be watched at all.
 bool Watching() { return (REXCVAR_GET(fix_frame_steps) && REXCVAR_GET(frame_rate_limit) > 60) || REXCVAR_GET(log_turn_steps); }
 
@@ -430,9 +442,13 @@ void Turn(PPCContext& ctx, uint8_t* base, int axis, bool relative, GuestFunction
     thing.steady[kind] = thing.turned[kind] + 1 == g_frame && thing.changed[axis] != g_frame;
     thing.turned[kind] = g_frame;
   }
-  const bool scaled = thing.steady[kind] && std::abs(step) < 45.0;
-  double turned = scaled ? step * factor : step;
-  if (scaled && factor != 1.0) {
+  const bool back = !thing.steady[kind] && g_carrier.frame == g_frame && g_carrier.kind == kind && std::abs(step) < 45.0 &&
+                    std::abs(step + g_carrier.step) < 0.01;
+  const bool scaled = back || (thing.steady[kind] && std::abs(step) < 45.0);
+  double turned = back ? -g_carrier.turned : scaled ? step * factor : step;
+  if (back) {
+    thing.owed[axis] = 0.0;
+  } else if (scaled && factor != 1.0) {
     // Whole steps come by 0 degrees exactly when they divide the circle, and a script may wait for that (Trap Team's
     // "Round 2" banner goes away at 0). Parts of a step stop there too; the rest is added to the next one.
     turned += std::exchange(thing.owed[axis], 0.0);
@@ -445,6 +461,7 @@ void Turn(PPCContext& ctx, uint8_t* base, int axis, bool relative, GuestFunction
   } else {
     thing.owed[axis] = 0.0;
   }
+  if (!back) g_carrier = {g_frame, kind, step, turned};
   store_and_swap<float>(base + scratch, scaled && factor != 1.0 ? float(relative ? turned : before.at[axis] + turned) : value);
 
   ctx.r3.u64 = scratch;
