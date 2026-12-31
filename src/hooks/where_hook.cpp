@@ -50,6 +50,7 @@
 #include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
 #include "hooks/gem_mark_hook.h"
+#include "hooks/train_fight_hook.h"
 #include "portal/save_stars.h"
 #include "portal_rex/soul_gems.h"
 
@@ -235,6 +236,7 @@ REX_HOOK_RAW(sub_821D3110) {
       seen_level = level;
       trapteamrecomp::CapFrameRateForLevel(level);
       trapteamrecomp::BallPullLevel(level);
+      trapteamrecomp::TrainFightLevel(level);
       if (level.rfind("Level_3", 0) == 0) {
         std::lock_guard lock(g_adventure_mutex);
         g_adventure_level = level;
@@ -284,6 +286,8 @@ REX_HOOK_RAW(sub_821D3110) {
   trapteamrecomp::GemMarkFrame(base);
   // What the figures still have to save (save_now_hook.cpp).
   trapteamrecomp::SaveNowFrame(base, idle);
+  // The trolls of Nightmare Express that never jumped (train_fight_hook.cpp); returns at once in any other level.
+  trapteamrecomp::TrainFightFrame(base, idle);
   trapteamrecomp::PaceCappedLevel();
   __imp__sub_821D3110(ctx, base);
 }
