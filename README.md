@@ -145,16 +145,16 @@ Without a controller: WASD walks, Space is A, Backspace is B, Enter is Start. Al
 
 ## How far it is
 
-Players have come as far as Chapter 17 of 18, with traps and villains. In automated test runs all 23
+A player has finished the story and played all four adventure packs. In automated test runs all 23
 story levels load without a crash, and so does the Academy. If something breaks, please [tell
 me](https://github.com/tsapZ/TrapTeamRecomp/issues/new/choose).
 
-**What's tested** (as of 2026-12-27):
+**What's tested** (as of 2027-01-01):
 
 | | |
 |---|---|
 | Every story level loads | all 23, by script, last on 2026-12-15 |
-| Played by hand | by players up to Chapter 17 of 18 |
+| Played by hand | finished by a player |
 | Real USB portal | works for players: Traptanium portals (PlayStation and Xbox 360), older ones for figures without traps |
 | Traps | by players, in the portal menu and on a real Traptanium portal |
 | Two players | player 2 joins, by script |
